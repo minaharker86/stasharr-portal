@@ -2,14 +2,16 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  Input,
   OnDestroy,
   OnInit,
   ViewChild,
   inject,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Params, Router, RouterLink } from '@angular/router';
 import {
   Subject,
   Subscription,
@@ -17,6 +19,7 @@ import {
   combineLatest,
   debounceTime,
   distinctUntilChanged,
+  filter,
   finalize,
   map,
   of,
@@ -42,6 +45,8 @@ import {
 } from '../../core/api/discover.types';
 import { SceneCardComponent } from '../../shared/scene-card/scene-card.component';
 import { SceneRequestModalComponent } from '../../shared/scene-request-modal/scene-request-modal.component';
+import { StudioDialogService } from '../../shared/studio-dialog/studio-dialog.service';
+import { StudioLinkDirective } from '../../shared/studio-dialog/studio-link.directive';
 
 type FavoritesFilterOption = 'NONE' | SceneFavoritesFilter;
 
@@ -62,9 +67,13 @@ interface MultiSelectOption {
     ButtonDirective,
     SceneCardComponent,
     SceneRequestModalComponent,
+    StudioLinkDirective,
   ],
   templateUrl: './studio-page.component.html',
   styleUrl: './studio-page.component.scss',
+  host: {
+    '[class.in-dialog]': 'inDialog()',
+  },
 })
 export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private static readonly SCENES_PAGE_SIZE = 24;
@@ -103,6 +112,11 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
     { value: 'AND', label: 'AND (All)' },
   ];
 
+  /** Set when shown in the studio dialog. The URL then belongs to the page underneath. */
+  @Input() dialogStudioId: string | null = null;
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly studioDialog = inject(StudioDialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly discoverService = inject(DiscoverService);
@@ -181,8 +195,24 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly favoritesOptions = StudioPageComponent.FAVORITES_OPTIONS;
   protected readonly tagMatchOptions = StudioPageComponent.TAG_MATCH_OPTIONS;
 
+  protected readonly currentRouteUrl = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
   ngOnInit(): void {
     this.setupTagSearch();
+
+    if (this.dialogStudioId) {
+      this.studioId.set(this.dialogStudioId);
+      this.loadStudio();
+      this.resetScenesAndReload();
+      return;
+    }
+
     this.routeSubscription = combineLatest([
       this.route.paramMap,
       this.route.queryParamMap,
@@ -228,6 +258,10 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
       this.observer.unobserve(this.sentinelElement);
     }
     this.observer?.disconnect();
+  }
+
+  protected inDialog(): boolean {
+    return this.dialogStudioId !== null;
   }
 
   protected retryStudioLoad(): void {
@@ -345,6 +379,10 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
           this.studio.update((current) =>
             current ? { ...current, isFavorite: nextFavorite } : current,
           );
+          this.studioDialog.notifyFavoriteChanged({
+            studioId: studio.id,
+            isFavorite: nextFavorite,
+          });
 
           if (nextFavorite && result.alreadyFavorited) {
             this.notifications.info('Studio already favorited');
@@ -515,10 +553,6 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
         item.id === stashId ? { ...item, status: { state: 'REQUESTED' } } : item,
       ),
     );
-  }
-
-  protected currentRouteUrl(): string {
-    return this.router.url;
   }
 
   private loadStudio(): void {
@@ -804,6 +838,10 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private syncUrlWithCurrentFilters(replaceUrl: boolean): void {
+    if (this.inDialog()) {
+      return;
+    }
+
     const next = {
       sort: this.sceneSort() === StudioPageComponent.DEFAULT_SCENE_SORT ? null : this.sceneSort(),
       dir:
@@ -961,7 +999,8 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
           this.loadNextScenesPage();
         },
         {
-          root: null,
+          // Preloading margins only apply to the element that scrolls.
+          root: this.host.nativeElement.closest('.p-dialog-content'),
           rootMargin: '300px 0px',
           threshold: 0.01,
         },

@@ -5,6 +5,10 @@
   font-family: var(--app-font-family);
 }
 
+:host(.in-dialog) {
+  min-height: 0;
+}
+
 h1,
 h2,
 p,

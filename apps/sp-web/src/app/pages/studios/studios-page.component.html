@@ -127,12 +127,7 @@
               }
             </td>
             <td>
-              <a
-                class="table-name"
-                [routerLink]="['/studio', item.id]"
-                [queryParams]="{ returnTo: currentRouteUrl() }"
-                >{{ item.name }}</a
-              >
+              <a class="table-name" [appStudioLink]="item.id">{{ item.name }}</a>
             </td>
             <td>{{ item.parentStudio?.name ?? '—' }}</td>
             <td class="actions-column">
@@ -154,8 +149,7 @@
                 </button>
                 <a
                   class="table-action"
-                  [routerLink]="['/studio', item.id]"
-                  [queryParams]="{ returnTo: currentRouteUrl() }"
+                  [appStudioLink]="item.id"
                   [attr.aria-label]="'View studio ' + item.name"
                   title="View studio"
                 >
@@ -176,8 +170,7 @@
           <article class="studio-card">
             <a
               class="studio-link-stretch"
-              [routerLink]="['/studio', item.id]"
-              [queryParams]="{ returnTo: currentRouteUrl() }"
+              [appStudioLink]="item.id"
               [attr.aria-label]="'View studio ' + item.name"
             ></a>
 

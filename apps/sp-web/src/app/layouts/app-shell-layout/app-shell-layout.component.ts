@@ -10,6 +10,7 @@ import { SetupService } from '../../core/api/setup.service';
 import { SetupStatusStore } from '../../core/api/setup-status.store';
 import { AppNotificationsService } from '../../core/notifications/app-notifications.service';
 import { summarizeDegradedSetupState } from '../../core/api/setup.types';
+import { StudioDialogComponent } from '../../shared/studio-dialog/studio-dialog.component';
 
 interface ShellDegradedState {
   kind: 'setup' | 'runtime';
@@ -102,7 +103,7 @@ const MOBILE_SECONDARY_NAV_ITEMS: readonly ShellNavItem[] = [
 
 @Component({
   selector: 'app-shell-layout',
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterLink, RouterOutlet, StudioDialogComponent],
   templateUrl: './app-shell-layout.component.html',
   styleUrl: './app-shell-layout.component.scss',
 })

@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
@@ -28,11 +28,12 @@ import {
   StudiosDisplayService,
 } from '../../core/preferences/studios-display.service';
 import { SortDirection, StudioFeedItem, StudioFeedSort } from '../../core/api/discover.types';
+import { StudioDialogService } from '../../shared/studio-dialog/studio-dialog.service';
+import { StudioLinkDirective } from '../../shared/studio-dialog/studio-link.directive';
 
 @Component({
   selector: 'app-studios-page',
   imports: [
-    RouterLink,
     FormsModule,
     InputText,
     Message,
@@ -40,6 +41,7 @@ import { SortDirection, StudioFeedItem, StudioFeedSort } from '../../core/api/di
     ProgressSpinner,
     Select,
     SelectButton,
+    StudioLinkDirective,
     TableModule,
     ToggleSwitch,
     ButtonDirective,
@@ -79,10 +81,12 @@ export class StudiosPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly discoverService = inject(DiscoverService);
   private readonly notifications = inject(AppNotificationsService);
   private readonly displayService = inject(StudiosDisplayService);
+  private readonly studioDialog = inject(StudioDialogService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly nameFilterTerms = new Subject<string>();
   private nameFilterSubscription: Subscription | null = null;
+  private favoriteChangesSubscription: Subscription | null = null;
   private queryParamSubscription: Subscription | null = null;
   private observer: IntersectionObserver | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -137,7 +141,6 @@ export class StudiosPageComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly displayOptions = StudiosPageComponent.DISPLAY_OPTIONS;
   protected readonly displayMode = this.displayService.mode;
   protected readonly paged = computed(() => this.displayMode() !== 'infinite');
-  protected readonly currentRouteUrl = signal(this.router.url);
   protected readonly currentPage = signal(1);
   protected readonly gridColumns = signal(1);
   protected readonly rowsPerPage = computed(() =>
@@ -152,6 +155,9 @@ export class StudiosPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.setupNameFilterDebounce();
+    this.favoriteChangesSubscription = this.studioDialog.favoriteChanges.subscribe(
+      ({ studioId, isFavorite }) => this.setStudioFavorite(studioId, isFavorite),
+    );
   }
 
   ngAfterViewInit(): void {
@@ -170,6 +176,7 @@ export class StudiosPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.resizeObserver?.disconnect();
     this.nameFilterSubscription?.unsubscribe();
     this.queryParamSubscription?.unsubscribe();
+    this.favoriteChangesSubscription?.unsubscribe();
   }
 
   protected hasItems(): boolean {
@@ -326,11 +333,7 @@ export class StudiosPageComponent implements OnInit, AfterViewInit, OnDestroy {
               this.resetFeedAndReload();
             }
           } else {
-            this.items.update((current) =>
-              current.map((item) =>
-                item.id === studio.id ? { ...item, isFavorite: nextFavorite } : item,
-              ),
-            );
+            this.setStudioFavorite(studio.id, nextFavorite);
           }
 
           if (nextFavorite && result.alreadyFavorited) {
@@ -528,7 +531,6 @@ export class StudiosPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private setupUrlStateSync(): void {
     this.queryParamSubscription = this.route.queryParamMap.subscribe((queryParamMap) => {
-      this.currentRouteUrl.set(this.router.url);
       const urlState = this.readUrlState(queryParamMap);
       const changed = this.applyUrlState(urlState);
       if (!this.hasHydratedFromUrl || changed) {
@@ -584,7 +586,7 @@ export class StudiosPageComponent implements OnInit, AfterViewInit, OnDestroy {
     page: number;
   }): boolean {
     const changed =
-      this.nameFilter() !== state.name ||
+      this.nameFilter().trim() !== state.name ||
       this.selectedSort() !== state.sort ||
       this.selectedDirection() !== state.direction ||
       this.favoritesOnly() !== state.favoritesOnly ||
@@ -732,6 +734,12 @@ export class StudiosPageComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.sentinelElement) {
       this.observer.observe(this.sentinelElement);
     }
+  }
+
+  private setStudioFavorite(studioId: string, isFavorite: boolean): void {
+    this.items.update((current) =>
+      current.map((item) => (item.id === studioId ? { ...item, isFavorite } : item)),
+    );
   }
 
   private setFavoriteToggleBusy(studioId: string, busy: boolean): void {

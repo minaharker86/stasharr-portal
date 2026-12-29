@@ -5,6 +5,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { DiscoverService } from '../../core/api/discover.service';
 import { StudioFeedItem, StudioFeedResponse } from '../../core/api/discover.types';
 import { AppNotificationsService } from '../../core/notifications/app-notifications.service';
+import { StudioDialogService } from '../../shared/studio-dialog/studio-dialog.service';
 import { StudiosPageComponent } from './studios-page.component';
 
 const STORAGE_KEY = 'sp-studios-display';
@@ -138,9 +139,6 @@ describe('StudiosPageComponent', () => {
     expect(root.querySelectorAll('.studio-card')).toHaveLength(12);
     expect(root.querySelector('.studio-name')?.textContent).toBe('Studio 13');
     expect(TestBed.inject(Router).url).toBe('/studios?page=2');
-    expect(root.querySelector('.studio-link-stretch')?.getAttribute('href')).toBe(
-      '/studio/studio-13?returnTo=%2Fstudios%3Fpage%3D2',
-    );
   });
 
   it('keeps the paginator while the next page loads and drops outdated responses', async () => {
@@ -186,10 +184,7 @@ describe('StudiosPageComponent', () => {
 
     expect(row.textContent).toContain('Parent Co');
     const links = Array.from(row.querySelectorAll('a')).map((link) => link.getAttribute('href'));
-    expect(links).toEqual([
-      '/studio/studio-1?returnTo=%2Fstudios',
-      '/studio/studio-1?returnTo=%2Fstudios',
-    ]);
+    expect(links).toEqual(['/studio/studio-1', '/studio/studio-1']);
 
     await click(root, '.studio-table tbody button.table-action');
     expect(favoriteStudio).toHaveBeenCalledWith('studio-1', true);
@@ -206,5 +201,22 @@ describe('StudiosPageComponent', () => {
     await click(root, '.retry-button');
     expect(getStudiosFeed.mock.lastCall?.slice(0, 2)).toEqual([2, 12]);
     expect(root.querySelector('.studio-name')?.textContent).toBe('Studio 13');
+  });
+
+  it('opens a studio without reloading the list and applies favorites from the dialog', async () => {
+    window.localStorage.setItem(STORAGE_KEY, 'grid');
+    const root = await open('/studios?page=2');
+
+    await click(root, '.studio-link-stretch');
+    expect(TestBed.inject(Router).url).toBe('/studios?page=2&studio=studio-13');
+    expect(getStudiosFeed).toHaveBeenCalledTimes(1);
+
+    const dialog = TestBed.inject(StudioDialogService);
+    dialog.notifyFavoriteChanged({ studioId: 'studio-13', isFavorite: true });
+    dialog.close();
+    await settle();
+    expect(root.querySelector('.studio-card .pi-star-fill')).not.toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/studios?page=2');
+    expect(getStudiosFeed).toHaveBeenCalledTimes(1);
   });
 });
