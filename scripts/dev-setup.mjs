@@ -1,6 +1,8 @@
 // Creates the Stasharr admin account and connects the development services.
 // Reads the DEV_ADMIN_* and CATALOG_* values from .env. The API must be running.
 // Safe to run repeatedly: configured integrations are left alone.
+// With --wait, waits for the API to start first.
+import { setTimeout as sleep } from 'node:timers/promises';
 import { env, loadEnv, request, run, stashUrl, whisparrApiKey, whisparrUrl } from './lib/dev.mjs';
 
 const CATALOG_URLS = {
@@ -19,6 +21,9 @@ await run(async () => {
     throw new Error('CATALOG_PROVIDER must be STASHDB or FANSDB.');
   }
 
+  if (process.argv.includes('--wait')) {
+    await waitForApi();
+  }
   await signIn();
 
   const { body: integrations } = await api('/api/integrations');
@@ -30,6 +35,7 @@ await run(async () => {
   await connectCatalog();
 
   const { body: setup } = await api('/api/setup/status');
+  await api('/api/auth/logout', {});
   if (failures.length > 0) {
     throw new Error(failures.join('\n'));
   }
@@ -73,6 +79,19 @@ await run(async () => {
     }
   }
 });
+
+async function waitForApi() {
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    try {
+      await api('/api/v1/status');
+      return;
+    } catch {
+      await sleep(1000);
+    }
+  }
+  throw new Error(`Stasharr: the API did not respond at ${apiUrl} within 2 minutes.`);
+}
 
 async function signIn() {
   const { body: status } = await api('/api/auth/status');

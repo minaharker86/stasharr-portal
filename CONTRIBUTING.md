@@ -15,9 +15,8 @@ Initial setup:
 1. Install dependencies with `pnpm install`.
 2. Copy `.env.example` to `.env`.
 3. In the root `.env`, set `SESSION_SECRET`, `DEV_ADMIN_PASSWORD`, and `CATALOG_API_KEY`.
-4. Start the development stack and the API with `pnpm run backend`, and leave it running.
-5. In another terminal, create the admin account and connect the services with `pnpm run dev:setup`. This is needed only once.
-6. Run the web app with `pnpm run web`.
+4. Run `pnpm run backend` and leave it running. It starts the development stack and the API, creates the admin account, and connects the services.
+5. In another terminal, run the web app with `pnpm run web`.
 
 The root `.env` is the local source of truth for `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`, and `SESSION_SECRET`. The checked-in `.env.example` points local development at `localhost:5435`.
 
@@ -38,7 +37,7 @@ The root [`compose.yaml`](compose.yaml) runs the services Stasharr depends on. T
 | Stash | `http://localhost:9999` | No password by default |
 | Whisparr v3 | `http://localhost:6969` | No login; development API key `0123456789abcdef0123456789abcdef` |
 
-- `pnpm run backend` runs `dev:up`, then the API. Stopping it leaves the containers running.
+- `pnpm run backend` runs `dev:up`, starts the API, and runs `dev:setup` once the API responds. Stopping it leaves the containers running.
 - `pnpm run dev:up` starts all three, waits until they are healthy, applies migrations, and configures Stash and Whisparr.
 - `pnpm run dev:setup` creates the Stasharr admin account and connects the services.
 - `pnpm run dev:db` does the same for Postgres only.
@@ -52,7 +51,7 @@ Ports are bound to `127.0.0.1` because Stash and Whisparr run without a login. S
 
 `pnpm run dev:up` also completes the Stash setup wizard and adds the `/data` root folder in Whisparr. It skips either one if it is already configured.
 
-`pnpm run dev:setup` sets up Stasharr itself. Run it once while the API is running. It creates the admin account, or signs in if there is one, then connects Stash, Whisparr, and the catalog provider. Integrations that are already configured are left alone.
+`pnpm run dev:setup` sets up Stasharr itself. `pnpm run backend` runs it on every start, with its output marked `[setup]`. A setup problem does not stop the API. Fix the cause, then run `pnpm run dev:setup` in another terminal while the API is running. It creates the admin account, or signs in if there is one, then connects Stash, Whisparr, and the catalog provider. Integrations that are already configured are left alone. An integration you reset in the web app is connected again on the next start.
 
 It reads these values from the root `.env`:
 

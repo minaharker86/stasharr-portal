@@ -17,9 +17,9 @@ Setup, the dev stack, and the release process are documented in `CONTRIBUTING.md
 
 | Task | Command |
 | --- | --- |
-| Start the dev stack, apply migrations, and run the API (port 3000) | `pnpm run backend` |
+| Start the dev stack, apply migrations, run the API (port 3000), and complete setup | `pnpm run backend` |
 | Start and configure the dev stack only | `pnpm run dev:up` |
-| Create the admin account and connect the services (API must be running) | `pnpm run dev:setup` |
+| Rerun only the Stasharr setup (API must be running) | `pnpm run dev:setup` |
 | Run the web app (port 4200) | `pnpm run web` |
 | Test the API (Jest) | `pnpm --filter ./apps/sp-api test` |
 | Test the web app (Vitest) | `pnpm --filter ./apps/sp-web test` |

@@ -148,8 +148,7 @@ If you want to run the repo locally instead of the published image:
 
 - install dependencies with `pnpm install`
 - copy `.env.example` to `.env` and set `SESSION_SECRET`, `DEV_ADMIN_PASSWORD`, and `CATALOG_API_KEY`
-- start Postgres, Stash, and Whisparr, apply migrations, and run the backend with `pnpm run backend`
-- create the admin account and connect the services with `pnpm run dev:setup` (first time only)
+- start Postgres, Stash, and Whisparr, apply migrations, run the backend, and complete first-time setup with `pnpm run backend`
 - run the frontend with `pnpm run web`
 
 See [CONTRIBUTING.md](CONTRIBUTING.md#development-stack) for details.

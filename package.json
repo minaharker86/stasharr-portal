@@ -9,7 +9,7 @@
     "test": "pnpm -r test",
     "format": "pnpm -r format",
     "web": "pnpm --filter ./apps/sp-web start",
-    "backend": "pnpm run dev:up && pnpm --filter ./apps/sp-api start:dev",
+    "backend": "pnpm run dev:up && node scripts/dev-backend.mjs",
     "dev:up": "docker compose up -d --wait && prisma migrate deploy && node scripts/dev-services.mjs",
     "dev:setup": "node scripts/dev-setup.mjs",
     "dev:down": "docker compose down",
