@@ -36,7 +36,7 @@ header p {
 
 .controls-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 0.6rem;
   align-items: start;
 }
@@ -251,6 +251,143 @@ header p {
   padding: 0.14rem 0.5rem;
   font-size: 0.72rem;
   color: var(--chip-text);
+}
+
+.studio-grid.is-loading {
+  opacity: 0.6;
+}
+
+.display-toggle {
+  --p-togglebutton-background: var(--surface-elevated);
+  --p-togglebutton-border-color: var(--border-strong);
+  --p-togglebutton-color: var(--text-muted);
+  --p-togglebutton-hover-background: var(--surface-elevated);
+  --p-togglebutton-hover-color: var(--text-primary);
+  --p-togglebutton-checked-background: var(--surface-elevated);
+  --p-togglebutton-checked-border-color: var(--border-strong);
+  --p-togglebutton-checked-color: var(--button-text);
+  --p-togglebutton-content-checked-background: var(--button-bg);
+}
+
+:host ::ng-deep .display-toggle .p-togglebutton {
+  height: var(--studios-filter-control-height);
+  font-size: 0.85rem;
+}
+
+// The field label style above must not reach the labels inside the buttons.
+:host ::ng-deep .display-toggle .p-togglebutton span {
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.studio-table {
+  --p-datatable-header-cell-background: var(--surface-1);
+  --p-datatable-header-cell-color: var(--text-primary);
+  --p-datatable-header-cell-border-color: var(--border-subtle);
+  --p-datatable-row-background: var(--surface-2);
+  --p-datatable-row-color: var(--text-primary);
+  --p-datatable-row-hover-background: var(--surface-raised);
+  --p-datatable-row-hover-color: var(--text-primary);
+  --p-datatable-body-cell-border-color: var(--border-subtle);
+  display: block;
+  margin-top: 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.logo-column {
+  width: 5.5rem;
+}
+
+.actions-column {
+  width: 6.5rem;
+}
+
+.table-logo {
+  display: block;
+  width: 4rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.table-logo.placeholder {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--surface-elevated);
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.table-name {
+  color: var(--text-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.table-name:hover {
+  text-decoration: underline;
+}
+
+.name-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.table-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.table-action {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.table-action.is-favorite {
+  color: #d99a00;
+}
+
+.table-action:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+
+.table-name:focus-visible,
+.name-sort:focus-visible,
+.table-action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.studio-paginator {
+  --p-paginator-background: transparent;
+  --p-paginator-color: var(--text-primary);
+  --p-paginator-nav-button-color: var(--text-muted);
+  --p-paginator-nav-button-hover-background: var(--surface-raised);
+  --p-paginator-nav-button-hover-color: var(--text-primary);
+  --p-paginator-nav-button-selected-background: var(--button-bg);
+  --p-paginator-nav-button-selected-color: var(--button-text);
+  --p-paginator-current-page-report-color: var(--text-muted);
+  margin-top: 0.9rem;
 }
 
 .load-sentinel {
