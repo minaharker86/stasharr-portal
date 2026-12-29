@@ -147,12 +147,13 @@ docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB
 If you want to run the repo locally instead of the published image:
 
 - install dependencies with `pnpm install`
-- copy `.env.example` to `.env` and set `SESSION_SECRET`
+- copy `.env.example` to `.env` and set `SESSION_SECRET`, `DEV_ADMIN_PASSWORD`, and `CATALOG_API_KEY`
 - start Postgres, Stash, and Whisparr and apply migrations with `pnpm run dev:up`
 - run the backend with `pnpm run backend`
+- create the admin account and connect the services with `pnpm run dev:setup` (first time only)
 - run the frontend with `pnpm run web`
 
-See [CONTRIBUTING.md](CONTRIBUTING.md#development-stack) for first-run setup of Stash and Whisparr.
+See [CONTRIBUTING.md](CONTRIBUTING.md#development-stack) for details.
 
 If an older local database says migration `20260402142846` was modified after it was applied, run `pnpm run db:repair-runtime-health-migration` once, then rerun `pnpm prisma migrate dev`.
 

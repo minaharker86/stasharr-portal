@@ -17,7 +17,8 @@ Setup, the dev stack, and the release process are documented in `CONTRIBUTING.md
 
 | Task | Command |
 | --- | --- |
-| Start Postgres, Stash, and Whisparr, and apply migrations | `pnpm run dev:up` |
+| Start and configure Postgres, Stash, and Whisparr, and apply migrations | `pnpm run dev:up` |
+| Create the admin account and connect the services (API must be running) | `pnpm run dev:setup` |
 | Run the API (port 3000) and the web app (port 4200) | `pnpm run backend`, `pnpm run web` |
 | Test the API (Jest) | `pnpm --filter ./apps/sp-api test` |
 | Test the web app (Vitest) | `pnpm --filter ./apps/sp-web test` |
@@ -47,6 +48,8 @@ Setup, the dev stack, and the release process are documented in `CONTRIBUTING.md
 - Whisparr must be v3. The adapter uses `/api/v3/movie`, and the hotio `latest` tag is v2.
 - Pin exact versions of Stash and Whisparr. Bind development ports to `127.0.0.1`, because neither has a login.
 - The API runs on the host in development, so integration URLs use `localhost`, not Compose service names.
+- `scripts/dev-*.mjs` configure the dev stack. They must stay safe to rerun and never overwrite existing settings. Keep their defaults in step with `compose.yaml`.
+- To test against a copy of the stack, use `docker compose -p <name>` with other ports and override the `sp_postgres_data` volume name. That name is fixed, so a copy would otherwise use the real database.
 - The Compose snippet in `README.md` must match `compose.example.yaml`.
 
 ### Git and releases
@@ -62,6 +65,4 @@ Setup, the dev stack, and the release process are documented in `CONTRIBUTING.md
 `pnpm run dev:seed`, a repeatable script for throwaway development data:
 
 1. Generate test-pattern clips with `ffmpeg`. Do not commit real media.
-2. Add the `/data` root folder in Whisparr through its API.
-3. Scan the clips in Stash and add sample metadata through GraphQL.
-4. Save the integration settings through `PUT /api/integrations/:type`, signed in as the admin.
+2. Scan the clips in Stash and add sample metadata through GraphQL.

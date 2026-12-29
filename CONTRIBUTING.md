@@ -14,10 +14,11 @@ Initial setup:
 
 1. Install dependencies with `pnpm install`.
 2. Copy `.env.example` to `.env`.
-3. Set `SESSION_SECRET` in the root `.env`.
+3. In the root `.env`, set `SESSION_SECRET`, `DEV_ADMIN_PASSWORD`, and `CATALOG_API_KEY`.
 4. Start the development stack and apply migrations with `pnpm run dev:up`.
-5. Run the API with `pnpm run backend`.
-6. Run the web app with `pnpm run web`.
+5. Run the API with `pnpm run backend` and leave it running.
+6. In another terminal, create the admin account and connect the services with `pnpm run dev:setup`. This is needed only once.
+7. Run the web app with `pnpm run web`.
 
 The root `.env` is the local source of truth for `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`, and `SESSION_SECRET`. The checked-in `.env.example` points local development at `localhost:5435`.
 
@@ -38,18 +39,32 @@ The root [`compose.yaml`](compose.yaml) runs the services Stasharr depends on. T
 | Stash | `http://localhost:9999` | No password by default |
 | Whisparr v3 | `http://localhost:6969` | No login; development API key `0123456789abcdef0123456789abcdef` |
 
-- `pnpm run dev:up` starts all three, waits until they are healthy, and applies migrations.
+- `pnpm run dev:up` starts all three, waits until they are healthy, applies migrations, and configures Stash and Whisparr.
+- `pnpm run dev:setup` creates the Stasharr admin account and connects the services.
 - `pnpm run dev:db` does the same for Postgres only.
 - `pnpm run dev:logs` follows the logs.
 - `pnpm run dev:down` removes the containers and keeps the data volumes.
 
 Ports are bound to `127.0.0.1` because Stash and Whisparr run without a login. See `.env.example` for port, API key, and user ID overrides.
 
-First-run setup:
+### First-Run Setup
 
-1. Open Stash and complete its setup wizard. Use `/data` as the library folder and keep the config file in `/root/.stash` so it is saved in a volume. Use `/generated`, `/cache`, and `/blobs` for the other paths.
-2. Open Whisparr and add `/data` as a root folder. Scene requests need one.
-3. In Stasharr's setup, enter the two addresses above and the Whisparr API key. Use `localhost`, not the Compose service names, because the API runs on the host.
+`pnpm run dev:up` also completes the Stash setup wizard and adds the `/data` root folder in Whisparr. It skips either one if it is already configured.
+
+`pnpm run dev:setup` sets up Stasharr itself. Run it once while the API is running. It creates the admin account, or signs in if there is one, then connects Stash, Whisparr, and the catalog provider. Integrations that are already configured are left alone.
+
+It reads these values from the root `.env`:
+
+| Variable | Value |
+| --- | --- |
+| `DEV_ADMIN_USERNAME` | Defaults to `admin` |
+| `DEV_ADMIN_PASSWORD` | Required, at least 12 characters |
+| `CATALOG_PROVIDER` | `STASHDB` or `FANSDB` |
+| `CATALOG_API_KEY` | API key from your own account with that provider |
+
+Without `CATALOG_API_KEY`, the script connects the other services and you add the catalog provider in the web app. The catalog provider cannot be switched later without resetting it in Stasharr.
+
+If you connect services by hand, use `localhost`, not the Compose service names, because the API runs on the host.
 
 Stash and Whisparr share `.dev/media`, mounted at `/data` in both. Git ignores its contents. The stack has no indexer or download client, so Whisparr will not download anything.
 
