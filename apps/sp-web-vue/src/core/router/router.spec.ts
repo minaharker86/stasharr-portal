@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import { createMemoryHistory } from 'vue-router';
+import { createMemoryHistory, type RouteLocationNormalizedLoaded } from 'vue-router';
 import { createAppRouter } from '.';
 import { reply, stubApi } from '../../testing/api';
 import { NO_ADMIN, SIGNED_IN, SIGNED_OUT, buildSetupStatus } from '../../testing/fixtures';
@@ -66,6 +66,17 @@ describe('router', () => {
   ])('has the route %s', async (path) => {
     const router = await open(path, SIGNED_IN);
     expect(router.currentRoute.value.path).toBe(path);
+  });
+
+  it('scrolls to the top on another page, but not when a filter changes', async () => {
+    const { scrollBehavior } = createAppRouter(createMemoryHistory()).options;
+    const router = await open('/scenes', SIGNED_IN);
+    const scenes = router.currentRoute.value as RouteLocationNormalizedLoaded;
+    const filtered = { ...scenes, query: { sort: 'TITLE' } };
+    const library = { ...scenes, path: '/library' };
+    expect(scrollBehavior!(filtered, scenes, null)).toBe(false);
+    expect(scrollBehavior!(library, scenes, null)).toEqual({ top: 0 });
+    expect(scrollBehavior!(scenes, library, { left: 0, top: 50 })).toEqual({ left: 0, top: 50 });
   });
 
   it('returns to the login page when the session expires', async () => {

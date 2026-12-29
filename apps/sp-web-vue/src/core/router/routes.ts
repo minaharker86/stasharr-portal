@@ -30,7 +30,7 @@ export const routes: RouteRecordRaw[] = [
       { path: '', redirect: '/home' },
       { path: 'home', component: pendingPage },
       { path: 'scene/:stashId', component: pendingPage },
-      { path: 'scenes', component: pendingPage },
+      { path: 'scenes', component: () => import('../../features/scenes/ScenesPage.vue') },
       { path: 'acquisition', component: pendingPage },
       { path: 'library', component: pendingPage },
       { path: 'performers', component: pendingPage },

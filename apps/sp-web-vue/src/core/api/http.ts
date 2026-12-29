@@ -18,6 +18,11 @@ export class ApiError extends Error {
   }
 }
 
+/** What to tell the user about a failed request. */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  return (error instanceof ApiError && error.apiMessage) || fallback;
+}
+
 let handleSessionExpired: () => void = () => {};
 
 /** Sets what happens when the API rejects a request because nobody is signed in. */

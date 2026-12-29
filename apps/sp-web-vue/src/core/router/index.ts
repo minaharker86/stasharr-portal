@@ -7,7 +7,9 @@ export function createAppRouter(history: RouterHistory): Router {
   const router = createRouter({
     history,
     routes,
-    scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? { top: 0 },
+    // Changing a filter only changes the query, and must not move the page.
+    scrollBehavior: (to, from, savedPosition) =>
+      savedPosition ?? (to.path === from.path ? false : { top: 0 }),
   });
 
   onSessionExpired(() => {

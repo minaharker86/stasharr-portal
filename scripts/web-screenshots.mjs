@@ -1,7 +1,7 @@
 // Takes screenshots of a production build of the web app, using made-up data.
 // Use it to compare two builds, for example before and after a UI migration.
 //
-//   node scripts/web-screenshots.mjs [--dist <build folder>] [--out <folder>] [--only <name>]
+//   node scripts/web-screenshots.mjs [--dist <build folder>] [--out <folder>] [--only <name>,<name>]
 //
 // It needs Firefox, but not the API or the development stack.
 import { spawn } from 'node:child_process';
@@ -231,13 +231,15 @@ if (!existsSync(join(dist, 'index.html'))) {
   process.exit(1);
 }
 
-const jobs = PAGES.filter((page) => !options.only || page.name === options.only).flatMap((page) =>
-  VARIANTS.map((variant) => ({ page, variant })),
-);
-if (jobs.length === 0) {
-  console.error(`Unknown page "${options.only}". Use one of: ${PAGES.map((p) => p.name).join(', ')}`);
+const only = options.only?.split(',');
+const unknown = only?.filter((name) => !PAGES.some((page) => page.name === name)) ?? [];
+if (unknown.length > 0) {
+  console.error(`Unknown page "${unknown}". Use one of: ${PAGES.map((p) => p.name).join(', ')}`);
   process.exit(1);
 }
+const jobs = PAGES.filter((page) => !only || only.includes(page.name)).flatMap((page) =>
+  VARIANTS.map((variant) => ({ page, variant })),
+);
 
 await mkdir(out, { recursive: true });
 const total = jobs.length;

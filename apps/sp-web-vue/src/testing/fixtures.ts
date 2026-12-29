@@ -1,4 +1,5 @@
 import type { AuthStatusResponse } from '../core/api/auth.types';
+import type { SceneExplorerItem, ScenesFeedResponse } from '../core/api/discover.types';
 import type {
   RuntimeHealthResponse,
   RuntimeHealthServiceKey,
@@ -56,4 +57,34 @@ export const signedInRoutes = (): Record<string, unknown> => ({
   'GET /api/auth/status': SIGNED_IN,
   'GET /api/setup/status': buildSetupStatus(),
   'POST /api/health/runtime/refresh': buildRuntimeHealth(),
+});
+
+export const buildScene = (overrides: Partial<SceneExplorerItem> = {}): SceneExplorerItem => ({
+  id: 'scene-1',
+  title: 'Scene Title',
+  description: null,
+  imageUrl: 'http://cdn.local/image.jpg',
+  cardImageUrl: 'http://cdn.local/card.jpg',
+  studioId: 'studio-1',
+  studio: 'Studio One',
+  studioImageUrl: 'http://cdn.local/studio.jpg',
+  releaseDate: '2026-03-28',
+  duration: null,
+  type: 'SCENE',
+  source: 'STASHDB',
+  status: { state: 'NOT_REQUESTED' },
+  requestable: true,
+  ...overrides,
+});
+
+export const buildScenesFeed = (
+  items: SceneExplorerItem[] = [buildScene()],
+  overrides: Partial<ScenesFeedResponse> = {},
+): ScenesFeedResponse => ({
+  total: items.length,
+  page: 1,
+  perPage: 24,
+  hasMore: false,
+  items,
+  ...overrides,
 });

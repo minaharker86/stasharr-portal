@@ -75,7 +75,7 @@ Stash and Whisparr share `.dev/media`, mounted at `/data` in both. Git ignores i
 
 1. Build the web app with `pnpm --filter ./apps/sp-web build`.
 2. Run `pnpm run web:screenshots`. The pictures go to `.dev/screenshots/angular`, which Git ignores.
-3. For another build, add `--dist <build folder> --out <folder>`. For the Vue app, use `--dist apps/sp-web-vue/dist/sp-web/browser --out .dev/screenshots/vue`. Use `--only <page>` for a single page.
+3. For another build, add `--dist <build folder> --out <folder>`. For the Vue app, use `--dist apps/sp-web-vue/dist/sp-web/browser --out .dev/screenshots/vue`. Use `--only <page>,<page>` for some of the pages.
 
 Two runs of the same build can differ by a few color levels that are too small to see, so allow a small tolerance when comparing. When a page needs a new API route, add it to `scripts/lib/web-fixtures.mjs`. The command reports any route that is missing.
 
