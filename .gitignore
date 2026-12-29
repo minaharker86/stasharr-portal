@@ -15,8 +15,11 @@
 # Environment files
 /.env
 /.env.codex
-/infrastructure/compose/.env
 .codex
+
+# Local development media
+/.dev/media/*
+!/.dev/media/.gitkeep
 
 # Angular CLI and build artefacts
 /.angular-cli.json

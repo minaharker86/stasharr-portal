@@ -15,11 +15,11 @@ Initial setup:
 1. Install dependencies with `pnpm install`.
 2. Copy `.env.example` to `.env`.
 3. Set `SESSION_SECRET` in the root `.env`.
-4. Start Postgres with `pnpm run dev:db`.
+4. Start the development stack and apply migrations with `pnpm run dev:up`.
 5. Run the API with `pnpm run backend`.
 6. Run the web app with `pnpm run web`.
 
-The root `.env` is the local source of truth for `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`, and `SESSION_SECRET`. The checked-in `.env.example` points local development at `localhost:5432`.
+The root `.env` is the local source of truth for `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`, and `SESSION_SECRET`. The checked-in `.env.example` points local development at `localhost:5435`.
 
 Before opening a PR, run the repo-level checks that match your change scope:
 
@@ -27,6 +27,31 @@ Before opening a PR, run the repo-level checks that match your change scope:
 - `pnpm lint`
 - `pnpm --filter ./apps/sp-api build`
 - `pnpm --filter ./apps/sp-web build`
+
+## Development Stack
+
+The root [`compose.yaml`](compose.yaml) runs the services Stasharr depends on. The API and web app run on the host.
+
+| Service | Address | Notes |
+| --- | --- | --- |
+| Postgres | `localhost:5435` | Uses the `POSTGRES_*` values from the root `.env` |
+| Stash | `http://localhost:9999` | No password by default |
+| Whisparr v3 | `http://localhost:6969` | No login; development API key `0123456789abcdef0123456789abcdef` |
+
+- `pnpm run dev:up` starts all three, waits until they are healthy, and applies migrations.
+- `pnpm run dev:db` does the same for Postgres only.
+- `pnpm run dev:logs` follows the logs.
+- `pnpm run dev:down` removes the containers and keeps the data volumes.
+
+Ports are bound to `127.0.0.1` because Stash and Whisparr run without a login. See `.env.example` for port, API key, and user ID overrides.
+
+First-run setup:
+
+1. Open Stash and complete its setup wizard. Use `/data` as the library folder and keep the config file in `/root/.stash` so it is saved in a volume. Use `/generated`, `/cache`, and `/blobs` for the other paths.
+2. Open Whisparr and add `/data` as a root folder. Scene requests need one.
+3. In Stasharr's setup, enter the two addresses above and the Whisparr API key. Use `localhost`, not the Compose service names, because the API runs on the host.
+
+Stash and Whisparr share `.dev/media`, mounted at `/data` in both. Git ignores its contents. The stack has no indexer or download client, so Whisparr will not download anything.
 
 ## Migration Repair Note
 
@@ -44,13 +69,9 @@ If an older local database reports that migration `20260402142846` was modified 
 ## Docker And Deployment Notes For Contributors
 
 - The primary self-hosted install path is the standalone `compose.yaml` from [`README.md`](README.md) or [`infrastructure/compose/compose.example.yaml`](infrastructure/compose/compose.example.yaml). It runs published images and does not require a repo checkout.
-- [`infrastructure/compose/docker-compose.yml`](infrastructure/compose/docker-compose.yml) plus [`infrastructure/compose/.env.example`](infrastructure/compose/.env.example) remain available as a secondary repo-checkout deployment path for contributors or operators who want checked-in compose assets.
-- The repo-managed compose stack uses named volumes `sp_postgres_data` and `sp_app_data` so Postgres data and the generated session secret survive container recreation.
-- The app image is `ghcr.io/enymawse/stasharr-portal:${STASHARR_IMAGE_TAG:-latest}`.
 - Root `.env` owns the shared database identity for contributor workflows: `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`.
 - Root `.env` also owns `SESSION_SECRET` and the local-development `DATABASE_URL`, which points at `localhost`.
-- [`infrastructure/compose/.env.example`](infrastructure/compose/.env.example) owns deployment-specific settings such as `STASHARR_IMAGE_TAG`, `DATABASE_HOST`, `HOST`, `PORT`, migration retry values, and optional cookie overrides.
-- The compose app container intentionally starts with an empty `DATABASE_URL`; `infrastructure/docker/start-app.sh` rebuilds it with host `postgres`, loads or generates the per-install session secret under `/var/lib/stasharr`, retries `prisma migrate deploy` until Postgres is reachable, and then launches the production server.
+- The self-hosted app container intentionally starts with an empty `DATABASE_URL`; `infrastructure/docker/start-app.sh` rebuilds it with host `postgres`, loads or generates the per-install session secret under `/var/lib/stasharr`, retries `prisma migrate deploy` until Postgres is reachable, and then launches the production server.
 - The published runtime exposes `/api/v1/status` for Docker and external health probes. Normal app pages, integration APIs, indexing APIs, and other product routes require the signed local admin session once bootstrap is complete.
 
 ## Container Images

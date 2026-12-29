@@ -10,4 +10,4 @@ coverage
 tmp
 .env
 .env.codex
-infrastructure/compose/.env
+.dev

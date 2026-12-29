@@ -128,7 +128,7 @@ Rolling back the app image does not automatically roll back database schema chan
 
 ## Backups
 
-Persistent PostgreSQL data lives in the named Docker volume from your compose file. The standalone example uses `stasharr_postgres_data`, and the repo-managed compose file uses `sp_postgres_data`. The app container also uses a small data volume for the generated session secret: `stasharr_app_data` in the standalone example and `sp_app_data` in the repo-managed compose file. Back up the database volume or take a logical database dump before upgrades. For a full restore, preserve:
+Persistent PostgreSQL data lives in the named Docker volume from your compose file. The example uses `stasharr_postgres_data`. The app container also uses a small data volume, `stasharr_app_data`, for the generated session secret. Back up the database volume or take a logical database dump before upgrades. For a full restore, preserve:
 
 - the `stasharr_postgres_data` Docker volume
 - the `stasharr_app_data` Docker volume
@@ -146,9 +146,11 @@ If you want to run the repo locally instead of the published image:
 
 - install dependencies with `pnpm install`
 - copy `.env.example` to `.env` and set `SESSION_SECRET`
-- start Postgres with `pnpm run dev:db`
+- start Postgres, Stash, and Whisparr and apply migrations with `pnpm run dev:up`
 - run the backend with `pnpm run backend`
 - run the frontend with `pnpm run web`
+
+See [CONTRIBUTING.md](CONTRIBUTING.md#development-stack) for first-run setup of Stash and Whisparr.
 
 If an older local database says migration `20260402142846` was modified after it was applied, run `pnpm run db:repair-runtime-health-migration` once, then rerun `pnpm prisma migrate dev`.
 

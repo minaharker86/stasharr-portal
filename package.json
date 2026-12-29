@@ -10,7 +10,10 @@
     "format": "pnpm -r format",
     "web": "pnpm --filter ./apps/sp-web start",
     "backend": "pnpm --filter ./apps/sp-api start:dev",
-    "dev:db": "docker compose -f infrastructure/compose/docker-compose.yml up -d postgres",
+    "dev:up": "docker compose up -d --wait && prisma migrate deploy",
+    "dev:down": "docker compose down",
+    "dev:logs": "docker compose logs -f",
+    "dev:db": "docker compose up -d --wait postgres && prisma migrate deploy",
     "db:repair-runtime-health-migration": "node scripts/repair-runtime-health-migration.mjs"
   },
   "dependencies": {
