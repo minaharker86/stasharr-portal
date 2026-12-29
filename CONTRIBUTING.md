@@ -14,12 +14,11 @@ Initial setup:
 
 1. Install dependencies with `pnpm install`.
 2. Copy `.env.example` to `.env`.
-3. Set `SESSION_SECRET` in the root `.env`.
-4. Start Postgres with `pnpm run dev:db`.
-5. Run the API with `pnpm run backend`.
-6. Run the web app with `pnpm run web`.
+3. In the root `.env`, set `SESSION_SECRET`, `DEV_ADMIN_PASSWORD`, and `CATALOG_API_KEY`.
+4. Run `pnpm run backend` and leave it running. It starts the development stack and the API, creates the admin account, and connects the services.
+5. In another terminal, run the web app with `pnpm run web`.
 
-The root `.env` is the local source of truth for `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`, and `SESSION_SECRET`. The checked-in `.env.example` points local development at `localhost:5432`.
+The root `.env` is the local source of truth for `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`, and `SESSION_SECRET`. The checked-in `.env.example` points local development at `localhost:5435`.
 
 Before opening a PR, run the repo-level checks that match your change scope:
 
@@ -27,6 +26,47 @@ Before opening a PR, run the repo-level checks that match your change scope:
 - `pnpm lint`
 - `pnpm --filter ./apps/sp-api build`
 - `pnpm --filter ./apps/sp-web build`
+
+## Development Stack
+
+The root [`compose.yaml`](compose.yaml) runs the services Stasharr depends on. The API and web app run on the host.
+
+| Service | Address | Notes |
+| --- | --- | --- |
+| Postgres | `localhost:5435` | Uses the `POSTGRES_*` values from the root `.env` |
+| Stash | `http://localhost:9999` | No password by default |
+| Whisparr v3 | `http://localhost:6969` | No login; development API key `0123456789abcdef0123456789abcdef` |
+
+- `pnpm run backend` runs `dev:up`, starts the API, and runs `dev:setup` once the API responds. Stopping it leaves the containers running.
+- `pnpm run dev:up` starts all three, waits until they are healthy, applies migrations, and configures Stash and Whisparr.
+- `pnpm run dev:setup` creates the Stasharr admin account and connects the services.
+- `pnpm run dev:db` does the same for Postgres only.
+- `pnpm --filter ./apps/sp-api start:dev` runs only the API, for example with `dev:db` when you do not need Stash or Whisparr.
+- `pnpm run dev:logs` follows the logs.
+- `pnpm run dev:down` removes the containers and keeps the data volumes.
+
+Ports are bound to `127.0.0.1` because Stash and Whisparr run without a login. See `.env.example` for port, API key, and user ID overrides.
+
+### First-Run Setup
+
+`pnpm run dev:up` also completes the Stash setup wizard and adds the `/data` root folder in Whisparr. It skips either one if it is already configured.
+
+`pnpm run dev:setup` sets up Stasharr itself. `pnpm run backend` runs it on every start, with its output marked `[setup]`. A setup problem does not stop the API. Fix the cause, then run `pnpm run dev:setup` in another terminal while the API is running. It creates the admin account, or signs in if there is one, then connects Stash, Whisparr, and the catalog provider. Integrations that are already configured are left alone. An integration you reset in the web app is connected again on the next start.
+
+It reads these values from the root `.env`:
+
+| Variable | Value |
+| --- | --- |
+| `DEV_ADMIN_USERNAME` | Defaults to `admin` |
+| `DEV_ADMIN_PASSWORD` | Required, at least 12 characters |
+| `CATALOG_PROVIDER` | `STASHDB` or `FANSDB` |
+| `CATALOG_API_KEY` | API key from your own account with that provider |
+
+Without `CATALOG_API_KEY`, the script connects the other services and you add the catalog provider in the web app. The catalog provider cannot be switched later without resetting it in Stasharr.
+
+If you connect services by hand, use `localhost`, not the Compose service names, because the API runs on the host.
+
+Stash and Whisparr share `.dev/media`, mounted at `/data` in both. Git ignores its contents. The stack has no indexer or download client, so Whisparr will not download anything.
 
 ## Migration Repair Note
 
@@ -44,18 +84,14 @@ If an older local database reports that migration `20260402142846` was modified 
 ## Docker And Deployment Notes For Contributors
 
 - The primary self-hosted install path is the standalone `compose.yaml` from [`README.md`](README.md) or [`infrastructure/compose/compose.example.yaml`](infrastructure/compose/compose.example.yaml). It runs published images and does not require a repo checkout.
-- [`infrastructure/compose/docker-compose.yml`](infrastructure/compose/docker-compose.yml) plus [`infrastructure/compose/.env.example`](infrastructure/compose/.env.example) remain available as a secondary repo-checkout deployment path for contributors or operators who want checked-in compose assets.
-- The repo-managed compose stack uses named volumes `sp_postgres_data` and `sp_app_data` so Postgres data and the generated session secret survive container recreation.
-- The app image is `ghcr.io/enymawse/stasharr-portal:${STASHARR_IMAGE_TAG:-latest}`.
 - Root `.env` owns the shared database identity for contributor workflows: `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`.
 - Root `.env` also owns `SESSION_SECRET` and the local-development `DATABASE_URL`, which points at `localhost`.
-- [`infrastructure/compose/.env.example`](infrastructure/compose/.env.example) owns deployment-specific settings such as `STASHARR_IMAGE_TAG`, `DATABASE_HOST`, `HOST`, `PORT`, migration retry values, and optional cookie overrides.
-- The compose app container intentionally starts with an empty `DATABASE_URL`; `infrastructure/docker/start-app.sh` rebuilds it with host `postgres`, loads or generates the per-install session secret under `/var/lib/stasharr`, retries `prisma migrate deploy` until Postgres is reachable, and then launches the production server.
+- The self-hosted app container intentionally starts with an empty `DATABASE_URL`; `infrastructure/docker/start-app.sh` rebuilds it with host `postgres`, loads or generates the per-install session secret under `/var/lib/stasharr`, retries `prisma migrate deploy` until Postgres is reachable, and then launches the production server.
 - The published runtime exposes `/api/v1/status` for Docker and external health probes. Normal app pages, integration APIs, indexing APIs, and other product routes require the signed local admin session once bootstrap is complete.
 
 ## Container Images
 
-Stasharr publishes one production image to GHCR at `ghcr.io/enymawse/stasharr-portal`.
+Stasharr publishes one production image to GHCR at `ghcr.io/minaharker86/stasharr-portal`, for `linux/amd64` and `linux/arm64`.
 
 - Pushes to `main` publish development tags `edge` and `sha-<shortsha>`.
 - Pushes of release tags matching `vX.Y.Z` publish `vX.Y.Z`, `vX.Y`, `vX`, and `latest`.
@@ -67,34 +103,36 @@ The published image is built from the repo-root `Dockerfile`. It installs the wo
 
 ## Release And Versioning Flow
 
-Stasharr uses one repo-level product version for the whole repository.
+Releases are made by hand. The Git tag is the version: the publish workflow bakes it into the image, so there is no version file to update. Versions continue from upstream `0.2.0`, so the first release here is `v0.3.0` or later.
 
-- The canonical version source is root `version.txt`.
-- Release tags use `vX.Y.Z`.
-- GitHub Releases are created from those tags.
-- Root `CHANGELOG.md` is managed by `release-please`.
+To release:
 
-[`.github/workflows/release-please.yml`](.github/workflows/release-please.yml) runs on pushes to `main` and expects a dedicated `RELEASE_PLEASE_TOKEN` repository secret. Commits land on `main`, `release-please` opens or updates a release PR, and merging that PR updates `version.txt` and `CHANGELOG.md`, creates the `vX.Y.Z` tag, and publishes the GitHub Release.
+1. Choose the next `vX.Y.Z` version from the changes since the last release.
+2. Check that `CI` and the `edge` image build passed for the latest commit on `main`.
+3. Create the tag and the GitHub Release together:
 
-If the repository is still at `0.0.0` with no official release yet, bootstrap the first release by merging the setup PR with `Release-As: 0.1.0` in the final commit body. After that, let `release-please` drive normal SemVer releases.
+   ```bash
+   gh release create vX.Y.Z -R minaharker86/stasharr-portal --target main --generate-notes
+   ```
 
-## Release-Please Expectations
+4. Wait for [`.github/workflows/ghcr-publish.yml`](.github/workflows/ghcr-publish.yml) to publish the version tags and `latest`, then review the generated notes.
 
-- The GHCR publish workflow in [`.github/workflows/ghcr-publish.yml`](.github/workflows/ghcr-publish.yml) must already be on `main` before merging a `release-please` PR that will create public tags.
-- `release-please` creates the Git tag, and that tag push is what triggers release image publishing.
-- Keep the publish workflow aligned with the normalized GHCR image name and OCI source metadata.
-- Use Conventional Commit semantics so automated version bumps stay predictable.
+Release notes are kept in [GitHub Releases](https://github.com/minaharker86/stasharr-portal/releases). `CHANGELOG.md` covers only upstream releases up to `0.2.0`.
+
+Every tag that matches `vX.Y.Z` also moves `latest`. Do not push the upstream `v0.1.0` and `v0.2.0` tags to this repository, or the workflow could release upstream code as `latest`.
+
+After the first `edge` image publishes, an owner must make the `stasharr-portal` package public in its package settings. The README quick start works only after the first release.
 
 ## PR And Merge Conventions
 
 - Open pull requests against `main`.
 - Keep PR scope focused and update docs when deployment, release, or setup behavior changes.
 - Prefer squash merges with Conventional Commit subjects.
-- `feat:` bumps the minor version, `fix:` bumps the patch version, and `!` marks a major release.
+- When choosing a version, `feat:` changes call for a minor bump, `fix:` for a patch, and `!` marks a breaking change.
 
 ## Branch Protection And CI Expectations
 
 - Treat the `CI` workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) as the baseline merge gate.
 - `CI` runs tests, backend and frontend builds, and a production Docker build on pull requests and pushes to `main`.
 - Keep `main` green and avoid merging while required checks are failing.
-- If branch protection rules are adjusted, require `CI` for pull requests into `main` and keep release automation workflows enabled.
+- If branch protection rules are adjusted, require `CI` for pull requests into `main` and keep the image publishing workflow enabled.

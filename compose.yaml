@@ -1,0 +1,85 @@
+# Local development dependencies. `pnpm run backend` starts them before the API.
+# The API and web app run on the host, not in this stack.
+# To self-host Stasharr, use infrastructure/compose/compose.example.yaml instead.
+name: stasharr-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sp}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5435}:5432"
+    volumes:
+      - sp_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  stash:
+    image: stashapp/stash:v0.32.1
+    environment:
+      STASH_STASH: /data/
+      STASH_GENERATED: /generated/
+      STASH_METADATA: /metadata/
+      STASH_CACHE: /cache/
+      STASH_PORT: 9999
+      TZ: ${TZ:-Etc/UTC}
+    ports:
+      # Stash has no password by default, so keep it on loopback.
+      - "127.0.0.1:${STASH_HOST_PORT:-9999}:9999"
+    volumes:
+      - stash_config:/root/.stash
+      - stash_metadata:/metadata
+      - stash_cache:/cache
+      - stash_blobs:/blobs
+      - stash_generated:/generated
+      - ./.dev/media:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9999/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+
+  whisparr:
+    # Stasharr uses the v3 movie API. The v2 and latest tags are not compatible.
+    image: ghcr.io/hotio/whisparr:v3-3.6.5-release.1886
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      UMASK: "002"
+      TZ: ${TZ:-Etc/UTC}
+      # Development-only key and no login, which is why the port is loopback only.
+      WHISPARR__AUTH__APIKEY: ${WHISPARR_API_KEY:-0123456789abcdef0123456789abcdef}
+      WHISPARR__AUTH__METHOD: External
+    ports:
+      - "127.0.0.1:${WHISPARR_HOST_PORT:-6969}:6969"
+    volumes:
+      - whisparr_config:/config
+      - ./.dev/media:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:6969/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  # Fixed name, so databases created by the previous compose file are reused.
+  sp_postgres_data:
+    name: sp_postgres_data
+  stash_config:
+  stash_metadata:
+  stash_cache:
+  stash_blobs:
+  stash_generated:
+  whisparr_config:

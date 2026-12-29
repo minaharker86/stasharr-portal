@@ -9,8 +9,12 @@
     "test": "pnpm -r test",
     "format": "pnpm -r format",
     "web": "pnpm --filter ./apps/sp-web start",
-    "backend": "pnpm --filter ./apps/sp-api start:dev",
-    "dev:db": "docker compose -f infrastructure/compose/docker-compose.yml up -d postgres",
+    "backend": "pnpm run dev:up && node scripts/dev-backend.mjs",
+    "dev:up": "docker compose up -d --wait && prisma migrate deploy && node scripts/dev-services.mjs",
+    "dev:setup": "node scripts/dev-setup.mjs",
+    "dev:down": "docker compose down",
+    "dev:logs": "docker compose logs -f",
+    "dev:db": "docker compose up -d --wait postgres && prisma migrate deploy",
     "db:repair-runtime-health-migration": "node scripts/repair-runtime-health-migration.mjs"
   },
   "dependencies": {

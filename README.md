@@ -2,9 +2,11 @@
 
 Stasharr is a self-hosted console that discovers scenes from a supported catalog provider, sends acquisitions to Whisparr, and validates availability against your local Stash library.
 
-[![Latest release](https://img.shields.io/github/v/release/enymawse/stasharr-portal?display_name=tag&sort=semver&style=for-the-badge)](https://github.com/enymawse/stasharr-portal/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/enymawse/stasharr-portal/ci.yml?branch=main&label=CI&style=for-the-badge)](https://github.com/enymawse/stasharr-portal/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/enymawse/stasharr-portal?&style=for-the-badge)](LICENSE)
+> This is a modified version of [enymawse/stasharr-portal](https://github.com/enymawse/stasharr-portal), maintained separately since December 2026. Please report problems with this version here, not to the original project.
+
+[![Latest release](https://img.shields.io/github/v/release/minaharker86/stasharr-portal?display_name=tag&sort=semver&style=for-the-badge)](https://github.com/minaharker86/stasharr-portal/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/minaharker86/stasharr-portal/ci.yml?branch=main&label=CI&style=for-the-badge)](https://github.com/minaharker86/stasharr-portal/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/minaharker86/stasharr-portal?&style=for-the-badge)](LICENSE)
 [![Self-hosted](https://img.shields.io/badge/self--hosted-yes-0f766e?&style=for-the-badge)](#self-hosted-quick-start)
 [![Deploy: Docker Compose](https://img.shields.io/badge/deploy-Docker%20Compose-2496ED?logo=docker&logoColor=white&style=for-the-badge)](#self-hosted-quick-start)
 [![Auth: local admin](https://img.shields.io/badge/auth-local%20admin-475569?&style=for-the-badge)](#self-hosted-quick-start)
@@ -50,7 +52,7 @@ services:
 
   app:
     # Change latest to an exact release like v0.1.0 if you want to pin upgrades.
-    image: ghcr.io/enymawse/stasharr-portal:latest
+    image: ghcr.io/minaharker86/stasharr-portal:latest
     depends_on:
       postgres:
         condition: service_healthy
@@ -128,7 +130,7 @@ Rolling back the app image does not automatically roll back database schema chan
 
 ## Backups
 
-Persistent PostgreSQL data lives in the named Docker volume from your compose file. The standalone example uses `stasharr_postgres_data`, and the repo-managed compose file uses `sp_postgres_data`. The app container also uses a small data volume for the generated session secret: `stasharr_app_data` in the standalone example and `sp_app_data` in the repo-managed compose file. Back up the database volume or take a logical database dump before upgrades. For a full restore, preserve:
+Persistent PostgreSQL data lives in the named Docker volume from your compose file. The example uses `stasharr_postgres_data`. The app container also uses a small data volume, `stasharr_app_data`, for the generated session secret. Back up the database volume or take a logical database dump before upgrades. For a full restore, preserve:
 
 - the `stasharr_postgres_data` Docker volume
 - the `stasharr_app_data` Docker volume
@@ -145,13 +147,18 @@ docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB
 If you want to run the repo locally instead of the published image:
 
 - install dependencies with `pnpm install`
-- copy `.env.example` to `.env` and set `SESSION_SECRET`
-- start Postgres with `pnpm run dev:db`
-- run the backend with `pnpm run backend`
+- copy `.env.example` to `.env` and set `SESSION_SECRET`, `DEV_ADMIN_PASSWORD`, and `CATALOG_API_KEY`
+- start Postgres, Stash, and Whisparr, apply migrations, run the backend, and complete first-time setup with `pnpm run backend`
 - run the frontend with `pnpm run web`
+
+See [CONTRIBUTING.md](CONTRIBUTING.md#development-stack) for details.
 
 If an older local database says migration `20260402142846` was modified after it was applied, run `pnpm run db:repair-runtime-health-migration` once, then rerun `pnpm prisma migrate dev`.
 
 ## Contributing
 
-For repo structure, release automation, CI expectations, PR conventions, and contributor deployment notes, see [CONTRIBUTING.md](CONTRIBUTING.md).
+For repo structure, releases, CI expectations, PR conventions, and contributor deployment notes, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License And Credits
+
+Stasharr is licensed under the [GNU General Public License v3.0](LICENSE). It is based on [stasharr-portal](https://github.com/enymawse/stasharr-portal) by enymawse and its contributors. See the Git history for the changes made in this version.

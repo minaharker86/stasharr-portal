@@ -15,8 +15,15 @@
 # Environment files
 /.env
 /.env.codex
-/infrastructure/compose/.env
 .codex
+
+# Personal Claude Code settings
+/.claude/settings.local.json
+/CLAUDE.local.md
+
+# Local development media
+/.dev/media/*
+!/.dev/media/.gitkeep
 
 # Angular CLI and build artefacts
 /.angular-cli.json

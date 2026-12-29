@@ -65,6 +65,11 @@ export class BootstrapPageComponent {
     });
   }
 
+  protected showError(controlName: keyof typeof this.form.controls): boolean {
+    const control = this.form.controls[controlName];
+    return control.touched && control.invalid;
+  }
+
   protected passwordMismatch(): boolean {
     return (
       this.form.controls.confirmPassword.value.length > 0 &&

@@ -17,12 +17,26 @@
       <label class="field">
         <span>Username</span>
         <input pInputText type="text" formControlName="username" autocomplete="username" />
+        <small class="field-hint">3 to 64 characters.</small>
       </label>
+
+      @if (showError('username')) {
+        <p-message severity="error" styleClass="state-message">
+          Username must be 3 to 64 characters.
+        </p-message>
+      }
 
       <label class="field">
         <span>Password</span>
         <input pInputText type="password" formControlName="password" autocomplete="new-password" />
+        <small class="field-hint">12 to 128 characters.</small>
       </label>
+
+      @if (showError('password')) {
+        <p-message severity="error" styleClass="state-message">
+          Password must be 12 to 128 characters.
+        </p-message>
+      }
 
       <label class="field">
         <span>Confirm password</span>
@@ -33,6 +47,10 @@
           autocomplete="new-password"
         />
       </label>
+
+      @if (showError('confirmPassword')) {
+        <p-message severity="error" styleClass="state-message"> Confirm your password. </p-message>
+      }
 
       @if (passwordMismatch()) {
         <p-message severity="error" styleClass="state-message">
