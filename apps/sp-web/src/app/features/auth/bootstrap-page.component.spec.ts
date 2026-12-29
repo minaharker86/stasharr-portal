@@ -64,4 +64,32 @@ describe('BootstrapPageComponent', () => {
       },
     });
   });
+
+  it('explains why an invalid form was not submitted', async () => {
+    const authService = { bootstrap: vi.fn() };
+
+    await TestBed.configureTestingModule({
+      imports: [BootstrapPageComponent],
+      providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(BootstrapPageComponent);
+    const component = fixture.componentInstance as any;
+    const element = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+
+    component.form.setValue({
+      username: 'ab',
+      password: 'short',
+      confirmPassword: 'short',
+    });
+    expect(element.textContent).not.toContain('Password must be');
+
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await fixture.whenStable();
+
+    expect(authService.bootstrap).not.toHaveBeenCalled();
+    expect(element.textContent).toContain('Username must be 3 to 64 characters.');
+    expect(element.textContent).toContain('Password must be 12 to 128 characters.');
+  });
 });
