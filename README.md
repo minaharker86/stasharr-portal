@@ -158,7 +158,7 @@ If an older local database says migration `20260402142846` was modified after it
 
 ## Contributing
 
-For repo structure, release automation, CI expectations, PR conventions, and contributor deployment notes, see [CONTRIBUTING.md](CONTRIBUTING.md).
+For repo structure, releases, CI expectations, PR conventions, and contributor deployment notes, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License And Credits
 

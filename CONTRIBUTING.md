@@ -88,46 +88,36 @@ The published image is built from the repo-root `Dockerfile`. It installs the wo
 
 ## Release And Versioning Flow
 
-Stasharr uses one repo-level product version for the whole repository.
+Releases are made by hand. The Git tag is the version: the publish workflow bakes it into the image, so there is no version file to update. Versions continue from upstream `0.2.0`, so the first release here is `v0.3.0` or later.
 
-- The canonical version source is root `version.txt`.
-- Release tags use `vX.Y.Z`.
-- GitHub Releases are created from those tags.
-- Root `CHANGELOG.md` is managed by `release-please`.
+To release:
 
-[`.github/workflows/release-please.yml`](.github/workflows/release-please.yml) runs on pushes to `main` and expects a dedicated `RELEASE_PLEASE_TOKEN` repository secret. Commits land on `main`, `release-please` opens or updates a release PR, and merging that PR updates `version.txt` and `CHANGELOG.md`, creates the `vX.Y.Z` tag, and publishes the GitHub Release.
+1. Choose the next `vX.Y.Z` version from the changes since the last release.
+2. Check that `CI` and the `edge` image build passed for the latest commit on `main`.
+3. Create the tag and the GitHub Release together:
 
-Versions continue from upstream `0.2.0`. `bootstrap-sha` in `release-please-config.json` marks that upstream release, so the first changelog entry here covers only later commits. It has no effect once this repository has its own release.
+   ```bash
+   gh release create vX.Y.Z -R minaharker86/stasharr-portal --target main --generate-notes
+   ```
 
-### First Release Setup
+4. Wait for [`.github/workflows/ghcr-publish.yml`](.github/workflows/ghcr-publish.yml) to publish the version tags and `latest`, then review the generated notes.
 
-These steps are needed once, by an owner of the GitHub repository:
+Release notes are kept in [GitHub Releases](https://github.com/minaharker86/stasharr-portal/releases). `CHANGELOG.md` covers only upstream releases up to `0.2.0`.
 
-1. Enable workflows in the Actions tab. GitHub disables them on new forks.
-2. Create a fine-grained personal access token limited to this repository, with read and write access to Contents, Issues, and Pull requests. Save it as the `RELEASE_PLEASE_TOKEN` Actions secret.
-3. Enable Issues in the repository settings, so users can report problems and `release-please` can label its pull requests.
-4. Push to `main` and wait for the `edge` image to publish. Then make the `stasharr-portal` package public in its package settings.
-5. Merge the `release-please` pull request. This publishes the first `latest` image, which the README quick start needs.
+Every tag that matches `vX.Y.Z` also moves `latest`. Do not push the upstream `v0.1.0` and `v0.2.0` tags to this repository, or the workflow could release upstream code as `latest`.
 
-Do not push the upstream `v0.1.0` and `v0.2.0` tags to this repository. The publish workflow would release upstream code as `latest`.
-
-## Release-Please Expectations
-
-- The GHCR publish workflow in [`.github/workflows/ghcr-publish.yml`](.github/workflows/ghcr-publish.yml) must already be on `main` before merging a `release-please` PR that will create public tags.
-- `release-please` creates the Git tag, and that tag push is what triggers release image publishing.
-- Keep the publish workflow aligned with the normalized GHCR image name and OCI source metadata.
-- Use Conventional Commit semantics so automated version bumps stay predictable.
+After the first `edge` image publishes, an owner must make the `stasharr-portal` package public in its package settings. The README quick start works only after the first release.
 
 ## PR And Merge Conventions
 
 - Open pull requests against `main`.
 - Keep PR scope focused and update docs when deployment, release, or setup behavior changes.
 - Prefer squash merges with Conventional Commit subjects.
-- `feat:` bumps the minor version, `fix:` bumps the patch version, and `!` marks a major release.
+- When choosing a version, `feat:` changes call for a minor bump, `fix:` for a patch, and `!` marks a breaking change.
 
 ## Branch Protection And CI Expectations
 
 - Treat the `CI` workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) as the baseline merge gate.
 - `CI` runs tests, backend and frontend builds, and a production Docker build on pull requests and pushes to `main`.
 - Keep `main` green and avoid merging while required checks are failing.
-- If branch protection rules are adjusted, require `CI` for pull requests into `main` and keep release automation workflows enabled.
+- If branch protection rules are adjusted, require `CI` for pull requests into `main` and keep the image publishing workflow enabled.

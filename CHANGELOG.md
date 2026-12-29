@@ -1,5 +1,7 @@
 # Changelog
 
+This file covers releases of the original project up to 0.2.0. For later versions, see [GitHub Releases](https://github.com/minaharker86/stasharr-portal/releases).
+
 ## [0.2.0](https://github.com/enymawse/stasharr-portal/compare/v0.1.0...v0.2.0) (2026-06-03)
 
 
@@ -153,9 +155,3 @@
 ### Miscellaneous Chores
 
 * **release:** add repo-level release automation ([#1](https://github.com/enymawse/stasharr-portal/issues/1)) ([d846f2c](https://github.com/enymawse/stasharr-portal/commit/d846f2ce257f6e01c5ef0a40d6c9c1065c3031a0))
-
-## Changelog
-
-All notable changes to Stasharr are documented in this file.
-
-This file is managed by `release-please`.
