@@ -68,6 +68,16 @@ If you connect services by hand, use `localhost`, not the Compose service names,
 
 Stash and Whisparr share `.dev/media`, mounted at `/data` in both. Git ignores its contents. The stack has no indexer or download client, so Whisparr will not download anything.
 
+## Web Screenshots
+
+`pnpm run web:screenshots` takes pictures of every web page in light, dark, and mobile layouts, for comparing two builds. It uses made-up data, so it needs Firefox but not the API or the development stack.
+
+1. Build the web app with `pnpm --filter ./apps/sp-web build`.
+2. Run `pnpm run web:screenshots`. The pictures go to `.dev/screenshots/angular`, which Git ignores.
+3. For another build, add `--dist <build folder> --out <folder>`. Use `--only <page>` for a single page.
+
+Two runs of the same build can differ by a few color levels that are too small to see, so allow a small tolerance when comparing. When a page needs a new API route, add it to `scripts/lib/web-fixtures.mjs`. The command reports any route that is missing.
+
 ## Migration Repair Note
 
 If an older local database reports that migration `20260402142846` was modified after it was applied, run `pnpm run db:repair-runtime-health-migration` once, then rerun `pnpm prisma migrate dev`.
