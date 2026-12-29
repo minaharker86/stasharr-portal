@@ -17,6 +17,10 @@
 /.env.codex
 .codex
 
+# Personal Claude Code settings
+/.claude/settings.local.json
+/CLAUDE.local.md
+
 # Local development media
 /.dev/media/*
 !/.dev/media/.gitkeep
