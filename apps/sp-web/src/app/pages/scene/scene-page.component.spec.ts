@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { DiscoverService } from '../../core/api/discover.service';
 import { AppNotificationsService } from '../../core/notifications/app-notifications.service';
 import { SceneDetails } from '../../core/api/discover.types';
+import { StudioDialogService } from '../../shared/studio-dialog/studio-dialog.service';
 import { ScenePageComponent } from './scene-page.component';
 
 function buildScene(overrides: Partial<SceneDetails> = {}): SceneDetails {
@@ -36,9 +37,10 @@ describe('ScenePageComponent', () => {
     const discoverService = {
       getSceneDetails: vi.fn().mockReturnValue(of(scene)),
     };
+    const queryParamMap$ = new BehaviorSubject(convertToParamMap({}));
     const activatedRoute = {
       paramMap: of(convertToParamMap({ stashId: scene.id })),
-      queryParamMap: of(convertToParamMap({})),
+      queryParamMap: queryParamMap$,
       snapshot: {
         paramMap: convertToParamMap({ stashId: scene.id }),
       },
@@ -72,7 +74,7 @@ describe('ScenePageComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    return { fixture, discoverService };
+    return { fixture, discoverService, queryParamMap$ };
   }
 
   afterEach(() => {
@@ -105,5 +107,32 @@ describe('ScenePageComponent', () => {
     const { fixture } = await renderScene(buildScene());
 
     expect(fixture.nativeElement.textContent).toContain('Request in Whisparr');
+  });
+
+  it('opens the studio dialog from the logo without reloading the scene', async () => {
+    const { fixture, discoverService, queryParamMap$ } = await renderScene(buildScene());
+    const dialog = TestBed.inject(StudioDialogService);
+    const open = vi.spyOn(dialog, 'open').mockImplementation(() => {});
+
+    const logo = fixture.nativeElement.querySelector('a.studio-logo-overlay') as HTMLElement;
+    logo.click();
+    expect(open).toHaveBeenCalledWith('studio-1');
+    expect(logo.getAttribute('target')).toBeNull();
+
+    queryParamMap$.next(convertToParamMap({ studio: 'studio-1' }));
+    dialog.notifyFavoriteChanged({ studioId: 'studio-1', isFavorite: true });
+    fixture.detectChanges();
+    expect(discoverService.getSceneDetails).toHaveBeenCalledTimes(1);
+    expect(
+      fixture.nativeElement.querySelector('.studio-favorite-indicator .pi-star-fill'),
+    ).not.toBeNull();
+  });
+
+  it('keeps the external studio link when the studio id is unknown', async () => {
+    const { fixture } = await renderScene(buildScene({ studioId: null }));
+
+    expect(fixture.nativeElement.querySelector('a.studio-logo-overlay')?.getAttribute('href')).toBe(
+      'http://studio.local',
+    );
   });
 });
