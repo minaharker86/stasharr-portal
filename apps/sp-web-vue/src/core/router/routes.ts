@@ -31,12 +31,32 @@ export const routes: RouteRecordRaw[] = [
       { path: 'home', component: pendingPage },
       { path: 'scene/:stashId', component: pendingPage },
       { path: 'scenes', component: () => import('../../features/scenes/ScenesPage.vue') },
-      { path: 'acquisition', component: pendingPage },
-      { path: 'library', component: pendingPage },
-      { path: 'performers', component: pendingPage },
-      { path: 'studios', component: pendingPage },
-      { path: 'performer/:performerId', component: pendingPage },
-      { path: 'studio/:studioId', component: pendingPage },
+      {
+        path: 'acquisition',
+        component: () => import('../../features/acquisition/AcquisitionPage.vue'),
+      },
+      {
+        path: 'library',
+        component: () => import('../../features/library/LibraryPage.vue'),
+      },
+      {
+        path: 'performers',
+        component: () => import('../../features/performers/PerformersPage.vue'),
+      },
+      {
+        path: 'studios',
+        component: () => import('../../features/studios/StudiosPage.vue'),
+      },
+      {
+        path: 'performer/:performerId',
+        component: () => import('../../features/performer/PerformerPage.vue'),
+        props: true,
+      },
+      {
+        path: 'studio/:studioId',
+        component: () => import('../../features/studio/StudioPage.vue'),
+        props: true,
+      },
       { path: 'settings', component: pendingPage },
       { path: 'settings/integrations', component: pendingPage },
       { path: 'settings/indexing', component: pendingPage },

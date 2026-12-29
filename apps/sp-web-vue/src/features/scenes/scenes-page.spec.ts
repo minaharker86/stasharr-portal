@@ -1,15 +1,10 @@
-import { flushPromises, type VueWrapper } from '@vue/test-utils';
+import { flushPromises } from '@vue/test-utils';
 import MultiSelect from 'primevue/multiselect';
 import Select from 'primevue/select';
-import { reply, stubApi } from '../../testing/api';
-import {
-  buildRuntimeHealth,
-  buildScene,
-  buildScenesFeed,
-  signedInRoutes,
-} from '../../testing/fixtures';
+import { reply } from '../../testing/api';
+import { buildRuntimeHealth, buildScene, buildScenesFeed } from '../../testing/fixtures';
 import { setNearEnd } from '../../testing/intersection-observer';
-import { mountApp } from '../../testing/mount-app';
+import { field, openPage } from '../../testing/open-page';
 
 const FEED = 'GET /api/scenes';
 const TAGS = 'GET /api/scenes/tags';
@@ -24,27 +19,12 @@ const DEFAULT_PARAMS = {
 };
 const byTestId = (id: string) => `[data-testid="${id}"]`;
 
-/** Finds a PrimeVue field by the id of its label. */
-function field(wrapper: VueWrapper, type: typeof MultiSelect | typeof Select, labelId: string) {
-  const found = wrapper
-    .findAllComponents(type as typeof Select)
-    .find((select) => select.html().includes(`aria-labelledby="${labelId}"`));
-  expect(found, labelId).toBeDefined();
-  return found!;
-}
-
 async function open(path = '/scenes', routes: Record<string, unknown> = {}) {
-  const api = stubApi({ ...signedInRoutes(), [FEED]: buildScenesFeed(), ...routes });
-  const page = await mountApp(path);
-  await vi.dynamicImportSettled();
-  await flushPromises();
-  const { router } = page;
+  const page = await openPage(path, { [FEED]: buildScenesFeed(), ...routes });
   return {
-    api,
     ...page,
     /** The parameters of every request for scenes. */
-    requests: () => api.callsTo(FEED).map((call) => call.params),
-    url: () => router.currentRoute.value.fullPath,
+    requests: () => page.api.callsTo(FEED).map((call) => call.params),
   };
 }
 

@@ -1,4 +1,4 @@
-import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue';
 import { apiErrorMessage } from '../../core/api/http';
 
 interface FeedPage<T> {
@@ -6,6 +6,17 @@ interface FeedPage<T> {
   page: number;
   hasMore: boolean;
   items: T[];
+}
+
+/** What `FeedView` needs to show a list. */
+export interface FeedState {
+  items: Readonly<Ref<readonly unknown[]>>;
+  sentinel: Ref<HTMLElement | null>;
+  loading: Readonly<Ref<boolean>>;
+  loadingMore: Readonly<Ref<boolean>>;
+  error: Readonly<Ref<string | null>>;
+  loadMoreError: Readonly<Ref<string | null>>;
+  retry: () => void;
 }
 
 interface InfiniteFeedOptions<T> {
@@ -28,26 +39,35 @@ export function useInfiniteFeed<T extends { id: string }>(options: InfiniteFeedO
   const sentinel = ref<HTMLElement | null>(null);
   let request: AbortController | null = null;
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (entries.at(-1)?.isIntersecting && !failure.value) {
-        void loadNextPage();
-      }
-    },
-    { rootMargin: '300px 0px', threshold: 0.01 },
-  );
+  let observer: IntersectionObserver | null = null;
 
   watch(sentinel, (element) => {
-    observer.disconnect();
-    if (element) {
-      observer.observe(element);
-    }
+    observer?.disconnect();
+    observer = element && observeEnd(element);
   });
 
   onScopeDispose(() => {
     request?.abort();
-    observer.disconnect();
+    observer?.disconnect();
   });
+
+  function observeEnd(element: HTMLElement): IntersectionObserver {
+    const created = new IntersectionObserver(
+      (entries) => {
+        if (entries.at(-1)?.isIntersecting && !failure.value) {
+          void loadNextPage();
+        }
+      },
+      {
+        // The margin only works on the element that scrolls, which is not the page in a dialog.
+        root: element.closest('.p-dialog-content'),
+        rootMargin: '300px 0px',
+        threshold: 0.01,
+      },
+    );
+    created.observe(element);
+    return created;
+  }
 
   async function loadNextPage(): Promise<void> {
     if (inFlight.value || !hasMore.value) {
@@ -81,8 +101,8 @@ export function useInfiniteFeed<T extends { id: string }>(options: InfiniteFeedO
     // The observer only reports changes. Observing again tells whether the end is still near.
     await nextTick();
     if (sentinel.value && !failure.value && !current.signal.aborted) {
-      observer.unobserve(sentinel.value);
-      observer.observe(sentinel.value);
+      observer?.unobserve(sentinel.value);
+      observer?.observe(sentinel.value);
     }
   }
 

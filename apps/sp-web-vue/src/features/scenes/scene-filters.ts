@@ -2,19 +2,18 @@ import type { LocationQuery } from 'vue-router';
 import type { ScenesFeedQuery } from '../../core/api/discover.api';
 import {
   SCENE_TITLE_FILTER_MAX_LENGTH,
-  type SceneFavoritesFilter,
   type SceneFeedSort,
   type SceneTagMatchMode,
   type SortDirection,
 } from '../../core/api/discover.types';
+import {
+  FAVORITES_OPTIONS,
+  TAG_MODE_OPTIONS,
+  valuesOf,
+  type FavoritesChoice,
+  type Option,
+} from '../../shared/filters/scene-options';
 import { readChoice, readNamedIds, readParam, type NamedId } from '../../shared/route-query';
-
-export type FavoritesChoice = 'NONE' | SceneFavoritesFilter;
-
-interface Option<T> {
-  value: T;
-  label: string;
-}
 
 export const SORT_OPTIONS: Option<SceneFeedSort>[] = [
   { value: 'TRENDING', label: 'Trending' },
@@ -22,16 +21,6 @@ export const SORT_OPTIONS: Option<SceneFeedSort>[] = [
   { value: 'TITLE', label: 'Title' },
   { value: 'CREATED_AT', label: 'Created At' },
   { value: 'UPDATED_AT', label: 'Updated At' },
-];
-export const FAVORITES_OPTIONS: Option<FavoritesChoice>[] = [
-  { value: 'NONE', label: 'Any Scene' },
-  { value: 'ALL', label: 'All Favorites' },
-  { value: 'PERFORMER', label: 'Favorite Performers' },
-  { value: 'STUDIO', label: 'Favorite Studios' },
-];
-export const TAG_MODE_OPTIONS: Option<SceneTagMatchMode>[] = [
-  { value: 'OR', label: 'OR (Any)' },
-  { value: 'AND', label: 'AND (All)' },
 ];
 
 /** The filters that are in use when the address does not name them. */
@@ -68,8 +57,6 @@ export interface SceneFilters {
   tags: NamedId[];
   studios: NamedId[];
 }
-
-const valuesOf = <T>(options: Option<T>[]): T[] => options.map(({ value }) => value);
 
 export function parseSceneFilters(query: LocationQuery): SceneFilters {
   return {

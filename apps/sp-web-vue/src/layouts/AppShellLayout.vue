@@ -7,6 +7,7 @@ import { summarizeRuntimeDegradedState } from '../core/api/runtime-health.types'
 import { useSetupStore } from '../core/api/setup.store';
 import { summarizeDegradedSetupState } from '../core/api/setup.types';
 import { useNotifications } from '../core/notifications/use-notifications';
+import StudioDialog from '../shared/studio-dialog/StudioDialog.vue';
 import { useMediaQuery } from '../shared/use-media-query';
 import {
   DESKTOP_NAV_ITEMS,
@@ -167,7 +168,12 @@ async function logout(): Promise<void> {
         </div>
 
         <!-- The wrapper fills the grid, so that pages can center themselves inside it. -->
-        <div class="content-page"><RouterView /></div>
+        <div class="content-page">
+          <!-- The key gives, for example, each studio a new page instead of reusing the old one. -->
+          <RouterView v-slot="{ Component, route: pageRoute }">
+            <component :is="Component" :key="pageRoute.path" />
+          </RouterView>
+        </div>
       </div>
     </div>
 
@@ -255,6 +261,8 @@ async function logout(): Promise<void> {
         </button>
       </nav>
     </template>
+
+    <StudioDialog />
   </div>
 </template>
 

@@ -3,6 +3,7 @@ import type { SceneRequestOptions } from '../../core/api/discover.types';
 import { reply, stubApi } from '../../testing/api';
 import { buildScene, buildScenesFeed, signedInRoutes } from '../../testing/fixtures';
 import { mountApp } from '../../testing/mount-app';
+import { pressEscape, useRealTransitions } from '../../testing/open-page';
 
 const OPTIONS = 'GET /api/requests/scene-1/options';
 const SUBMIT = 'POST /api/requests/scene-1';
@@ -106,6 +107,7 @@ describe('scene request dialog', () => {
   });
 
   it('stays open while submitting, and keeps the form after a failure', async () => {
+    useRealTransitions();
     let answer: (value: unknown) => void = () => {};
     const { api, dialog, click } = await open({
       [SUBMIT]: () => new Promise((resolve) => (answer = resolve)),
@@ -115,7 +117,7 @@ describe('scene request dialog', () => {
     await click('Submitting...');
     await click('Close');
     await click('Cancel');
-    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+    pressEscape();
     await flushPromises();
     expect(api.callsTo(SUBMIT)).toHaveLength(1);
     expect(dialog().exists()).toBe(true);
@@ -124,8 +126,8 @@ describe('scene request dialog', () => {
     await flushPromises();
     expect(dialog().text()).toContain('Whisparr is unavailable.');
     expect(dialog().get<HTMLInputElement>('#request-monitored').element.checked).toBe(false);
-    await click('Cancel');
-    expect(dialog().exists()).toBe(false);
+    pressEscape();
+    await vi.waitFor(() => expect(dialog().exists()).toBe(false));
   });
 
   it('explains when the options fail, and loads them again next time', async () => {

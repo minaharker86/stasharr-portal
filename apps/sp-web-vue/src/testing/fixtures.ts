@@ -1,5 +1,9 @@
 import type { AuthStatusResponse } from '../core/api/auth.types';
-import type { SceneExplorerItem, ScenesFeedResponse } from '../core/api/discover.types';
+import type {
+  SceneExplorerItem,
+  ScenesFeedResponse,
+  StudioDetails,
+} from '../core/api/discover.types';
 import type {
   RuntimeHealthResponse,
   RuntimeHealthServiceKey,
@@ -86,5 +90,21 @@ export const buildScenesFeed = (
   perPage: 24,
   hasMore: false,
   items,
+  ...overrides,
+});
+
+export const buildStudioDetails = (overrides: Partial<StudioDetails> = {}): StudioDetails => ({
+  id: 'studio-1',
+  name: 'Studio One',
+  aliases: [],
+  deleted: false,
+  isFavorite: false,
+  createdAt: null,
+  updatedAt: null,
+  imageUrl: null,
+  images: [],
+  urls: [],
+  parentStudio: null,
+  childStudios: [],
   ...overrides,
 });

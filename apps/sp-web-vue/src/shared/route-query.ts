@@ -1,8 +1,9 @@
-import { computed, type ComputedRef } from 'vue';
+import { computed, shallowRef, type ComputedRef } from 'vue';
 import {
   useRoute,
   useRouter,
   type LocationQuery,
+  type LocationQueryRaw,
   type LocationQueryValue,
   type LocationQueryValueRaw,
 } from 'vue-router';
@@ -26,6 +27,11 @@ export function readChoice<T extends string>(
 ): T {
   const value = readParam(query, key);
   return allowed.find((choice) => choice === value) ?? fallback;
+}
+
+/** Reads a filter that is on or off. It is written as `1`. */
+export function readFlag(query: LocationQuery, key: string): boolean {
+  return ['1', 'true'].includes(readParam(query, key) ?? '');
 }
 
 /** Reads `ids=a,b&names=First,Second`. An item without a name shows its id. */
@@ -56,8 +62,16 @@ export function writeNamedIds(
   };
 }
 
+type FilterChanges = Record<string, LocationQueryValueRaw>;
+
+export interface Filters<T> {
+  filters: ComputedRef<T>;
+  /** Changes only the given parameters. Null removes one. */
+  update: (changes: FilterChanges, options?: { replace?: boolean }) => Promise<void>;
+}
+
 /** Keeps the filters of a page in its address, so that links and the Back button work. */
-export function useRouteFilters<T>(parse: (query: LocationQuery) => T) {
+export function useRouteFilters<T>(parse: (query: LocationQuery) => T): Filters<T> {
   const route = useRoute();
   const router = useRouter();
   const { path } = route;
@@ -67,16 +81,36 @@ export function useRouteFilters<T>(parse: (query: LocationQuery) => T) {
     route.path === path || previous === undefined ? parse(route.query) : previous,
   );
 
-  /** Changes only the given parameters. Null removes one. */
-  function update(
-    changes: Record<string, LocationQueryValueRaw>,
-    { replace = false }: { replace?: boolean } = {},
-  ): void {
-    const query = Object.fromEntries(
-      Object.entries({ ...route.query, ...changes }).filter(([, value]) => value !== null),
-    );
-    void router.push({ query, replace });
-  }
+  return {
+    filters,
+    async update(changes, { replace = false } = {}) {
+      await router.push({ query: withChanges(route.query, changes), replace });
+    },
+  };
+}
 
-  return { filters, update };
+/** Keeps the filters in memory, for a dialog over a page that owns the address. */
+export function useLocalFilters<T>(parse: (query: LocationQuery) => T): Filters<T> {
+  const query = shallowRef<LocationQuery>({});
+  return {
+    filters: computed(() => parse(query.value)),
+    async update(changes) {
+      query.value = withChanges(query.value, changes) as LocationQuery;
+    },
+  };
+}
+
+function withChanges(query: LocationQuery, changes: FilterChanges): LocationQueryRaw {
+  return Object.fromEntries(
+    Object.entries({ ...query, ...changes }).filter(([, value]) => value !== null),
+  );
+}
+
+/** Returns a function that sets a filter, or removes it when it has its default value. */
+export function chooseWith<D extends Record<string, string>>(
+  update: Filters<unknown>['update'],
+  defaults: D,
+) {
+  return (key: keyof D & string, value: string): void =>
+    void update({ [key]: value === defaults[key] ? null : value });
 }
