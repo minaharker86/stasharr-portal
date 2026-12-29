@@ -9,6 +9,7 @@ import type {
   RuntimeHealthServiceKey,
   RuntimeHealthServiceSummary,
 } from '../core/api/runtime-health.types';
+import type { IntegrationResponse, IntegrationType } from '../core/api/integrations.types';
 import type { SetupStatusResponse } from '../core/api/setup.types';
 
 export const SIGNED_IN: AuthStatusResponse = {
@@ -108,3 +109,29 @@ export const buildStudioDetails = (overrides: Partial<StudioDetails> = {}): Stud
   childStudios: [],
   ...overrides,
 });
+
+export const buildIntegration = (
+  type: IntegrationType,
+  overrides: Partial<IntegrationResponse> = {},
+): IntegrationResponse => ({
+  type,
+  enabled: true,
+  status: 'CONFIGURED',
+  name: null,
+  baseUrl: 'http://service.local',
+  hasApiKey: true,
+  lastHealthyAt: '2026-04-01T00:00:00.000Z',
+  lastErrorAt: null,
+  lastErrorMessage: null,
+  ...overrides,
+});
+
+export const buildEmptyIntegration = (type: IntegrationType): IntegrationResponse =>
+  buildIntegration(type, {
+    status: 'NOT_CONFIGURED',
+    baseUrl: null,
+    hasApiKey: false,
+    lastHealthyAt: null,
+  });
+
+export const HEALTH = { status: 'ok', database: 'ok', service: 'sp-api', version: '1.2.3' };

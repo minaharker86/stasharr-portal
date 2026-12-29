@@ -8,7 +8,7 @@ Setup, the dev stack, and the release process are documented in `CONTRIBUTING.md
 
 - `apps/sp-api`: NestJS 11 API, one folder per feature. External services are in `src/providers/{stash,stashdb,whisparr}`.
 - `apps/sp-web`: Angular 21 with PrimeNG. `core/api` holds the HTTP services, `pages` the routed screens, `shared` the reusable components.
-- `apps/sp-web-vue`: Vue 3 with PrimeVue and Pinia. It is replacing `apps/sp-web` page by page, and the Docker image still ships the Angular app. Pages that have not moved use `pendingPage` in `src/core/router/routes.ts`.
+- `apps/sp-web-vue`: Vue 3 with PrimeVue and Pinia. It has every page of `apps/sp-web` and will replace it. The Docker image still ships the Angular app.
 - `prisma/`: schema and migrations for the whole repo. Run Prisma from the repo root.
 - `compose.yaml`: development services only. `infrastructure/compose/compose.example.yaml` is for people who self-host.
 

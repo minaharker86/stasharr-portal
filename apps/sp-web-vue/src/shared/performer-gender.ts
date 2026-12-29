@@ -1,7 +1,5 @@
-import type { PerformerGender } from '../core/api/discover.types';
-
 /** Writes `NON_BINARY` as `Non Binary`. */
-export function formatGender(gender: PerformerGender | null): string | null {
+export function formatGender(gender: string | null): string | null {
   return (
     gender &&
     gender

@@ -6,10 +6,16 @@ import type { NamedId } from '../route-query';
 import { useRemoteSearch } from '../use-remote-search';
 import { pickNamedIds, searchMessage } from './named-id-search';
 
-/** Selects studios of the catalog. The options are grouped by the network they belong to. */
+/** Selects studios. The options are grouped by the network they belong to. */
+const { search = searchStudios, subject = 'studios' } = defineProps<{
+  /** Looks up studios of the catalog, unless another search is given. */
+  search?: typeof searchStudios;
+  /** What the studios are, in the plural and without a capital. */
+  subject?: string;
+}>();
 const selected = defineModel<NamedId[]>({ required: true });
 
-const lookup = useRemoteSearch(searchStudios);
+const lookup = useRemoteSearch((term, signal) => search(term, signal));
 const groups = computed(() => {
   const networks: { label: string; items: NamedId[] }[] = lookup.results.value.map(
     ({ id, name, childStudios }) => ({
@@ -21,7 +27,7 @@ const groups = computed(() => {
   const others = selected.value.filter(({ id }) => !found.has(id));
   return others.length > 0 ? [{ label: 'Selected', items: others }, ...networks] : networks;
 });
-const message = computed(() => searchMessage(lookup, 'studios'));
+const message = computed(() => searchMessage(lookup, subject));
 
 function select(ids: string[]): void {
   const found = lookup.results.value.flatMap((network) => [network, ...network.childStudios]);

@@ -1,0 +1,31 @@
+/* Looks that the parts of the Home page share. */
+
+@mixin eyebrow {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--focus-ring) 72%, var(--text-primary));
+  font-weight: 700;
+}
+
+@mixin pill-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 74%, transparent);
+  background: var(--surface-hero-button-background);
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+@mixin summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  color: color-mix(in srgb, var(--text-muted) 86%, var(--text-primary));
+  font-size: 0.82rem;
+}

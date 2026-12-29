@@ -6,6 +6,7 @@ import type {
   PerformerGender,
   PerformerSort,
   PerformerStudioOption,
+  SceneDetails,
   SceneFavoritesFilter,
   SceneFeedSort,
   SceneRequestOptions,
@@ -46,6 +47,10 @@ export function getScenesFeed(
     title: title || null,
   };
   return http.get('/api/scenes', { params, signal });
+}
+
+export function getSceneDetails(sceneId: string, signal?: AbortSignal): Promise<SceneDetails> {
+  return http.get(`/api/scenes/${encodeURIComponent(sceneId)}`, { signal });
 }
 
 export function searchSceneTags(query: string, signal?: AbortSignal): Promise<SceneTagOption[]> {

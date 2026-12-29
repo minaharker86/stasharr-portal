@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute, useRouter, type RouteLocationNormalizedLoaded } from 'vue-router';
 import { useAuthStore } from '../core/api/auth.store';
 import { useRuntimeHealthStore } from '../core/api/runtime-health.store';
 import { summarizeRuntimeDegradedState } from '../core/api/runtime-health.types';
@@ -48,6 +48,14 @@ const degradedState = computed(() => {
   );
   return runtimeState && { eyebrow: 'Runtime outage', message: runtimeState.message };
 });
+
+/**
+ * Gives, for example, each studio a new page instead of reusing the old one. A page with pages
+ * inside it, such as Settings, stays while someone moves between those.
+ */
+function pageKey({ matched, path }: RouteLocationNormalizedLoaded): string {
+  return matched.length > 2 ? matched[1].path : path;
+}
 
 function refreshSetupStatus(): void {
   // A failure keeps the last known status. The next check tries again.
@@ -169,9 +177,8 @@ async function logout(): Promise<void> {
 
         <!-- The wrapper fills the grid, so that pages can center themselves inside it. -->
         <div class="content-page">
-          <!-- The key gives, for example, each studio a new page instead of reusing the old one. -->
           <RouterView v-slot="{ Component, route: pageRoute }">
-            <component :is="Component" :key="pageRoute.path" />
+            <component :is="Component" :key="pageKey(pageRoute)" />
           </RouterView>
         </div>
       </div>

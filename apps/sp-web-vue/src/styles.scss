@@ -886,7 +886,7 @@ body {
   color: var(--surface-overlay-muted-text);
 }
 
-.app-confirm-dialog .p-dialog,
+.app-confirm-dialog.p-dialog,
 .app-confirm-dialog .p-confirmdialog-content,
 .app-confirm-dialog .p-dialog-header,
 .app-confirm-dialog .p-dialog-footer {
@@ -894,7 +894,7 @@ body {
   color: var(--text-primary);
 }
 
-.app-confirm-dialog .p-dialog {
+.app-confirm-dialog.p-dialog {
   border: 1px solid var(--surface-dialog-border);
   box-shadow: var(--surface-dialog-shadow);
   overflow: hidden;
@@ -902,6 +902,7 @@ body {
 
 .app-confirm-dialog .p-dialog-footer {
   border-top: 1px solid var(--surface-dialog-section-border);
+  padding-top: 1.25rem;
 }
 
 .app-page-message {
