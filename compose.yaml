@@ -1,4 +1,4 @@
-# Local development dependencies. Start with `pnpm run dev:up`.
+# Local development dependencies. `pnpm run backend` starts them before the API.
 # The API and web app run on the host, not in this stack.
 # To self-host Stasharr, use infrastructure/compose/compose.example.yaml instead.
 name: stasharr-dev

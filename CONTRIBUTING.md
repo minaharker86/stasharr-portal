@@ -15,10 +15,9 @@ Initial setup:
 1. Install dependencies with `pnpm install`.
 2. Copy `.env.example` to `.env`.
 3. In the root `.env`, set `SESSION_SECRET`, `DEV_ADMIN_PASSWORD`, and `CATALOG_API_KEY`.
-4. Start the development stack and apply migrations with `pnpm run dev:up`.
-5. Run the API with `pnpm run backend` and leave it running.
-6. In another terminal, create the admin account and connect the services with `pnpm run dev:setup`. This is needed only once.
-7. Run the web app with `pnpm run web`.
+4. Start the development stack and the API with `pnpm run backend`, and leave it running.
+5. In another terminal, create the admin account and connect the services with `pnpm run dev:setup`. This is needed only once.
+6. Run the web app with `pnpm run web`.
 
 The root `.env` is the local source of truth for `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`, and `SESSION_SECRET`. The checked-in `.env.example` points local development at `localhost:5435`.
 
@@ -39,9 +38,11 @@ The root [`compose.yaml`](compose.yaml) runs the services Stasharr depends on. T
 | Stash | `http://localhost:9999` | No password by default |
 | Whisparr v3 | `http://localhost:6969` | No login; development API key `0123456789abcdef0123456789abcdef` |
 
+- `pnpm run backend` runs `dev:up`, then the API. Stopping it leaves the containers running.
 - `pnpm run dev:up` starts all three, waits until they are healthy, applies migrations, and configures Stash and Whisparr.
 - `pnpm run dev:setup` creates the Stasharr admin account and connects the services.
 - `pnpm run dev:db` does the same for Postgres only.
+- `pnpm --filter ./apps/sp-api start:dev` runs only the API, for example with `dev:db` when you do not need Stash or Whisparr.
 - `pnpm run dev:logs` follows the logs.
 - `pnpm run dev:down` removes the containers and keeps the data volumes.
 

@@ -17,9 +17,10 @@ Setup, the dev stack, and the release process are documented in `CONTRIBUTING.md
 
 | Task | Command |
 | --- | --- |
-| Start and configure Postgres, Stash, and Whisparr, and apply migrations | `pnpm run dev:up` |
+| Start the dev stack, apply migrations, and run the API (port 3000) | `pnpm run backend` |
+| Start and configure the dev stack only | `pnpm run dev:up` |
 | Create the admin account and connect the services (API must be running) | `pnpm run dev:setup` |
-| Run the API (port 3000) and the web app (port 4200) | `pnpm run backend`, `pnpm run web` |
+| Run the web app (port 4200) | `pnpm run web` |
 | Test the API (Jest) | `pnpm --filter ./apps/sp-api test` |
 | Test the web app (Vitest) | `pnpm --filter ./apps/sp-web test` |
 | Test one web file | `cd apps/sp-web && pnpm exec vitest run <path>` |
