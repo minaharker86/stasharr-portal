@@ -26,6 +26,7 @@ Before opening a PR, run the repo-level checks that match your change scope:
 - `pnpm lint`
 - `pnpm --filter ./apps/sp-api build`
 - `pnpm --filter ./apps/sp-web build`
+- `pnpm --filter ./apps/sp-web-vue build`
 
 ## Development Stack
 
@@ -74,7 +75,7 @@ Stash and Whisparr share `.dev/media`, mounted at `/data` in both. Git ignores i
 
 1. Build the web app with `pnpm --filter ./apps/sp-web build`.
 2. Run `pnpm run web:screenshots`. The pictures go to `.dev/screenshots/angular`, which Git ignores.
-3. For another build, add `--dist <build folder> --out <folder>`. Use `--only <page>` for a single page.
+3. For another build, add `--dist <build folder> --out <folder>`. For the Vue app, use `--dist apps/sp-web-vue/dist/sp-web/browser --out .dev/screenshots/vue`. Use `--only <page>` for a single page.
 
 Two runs of the same build can differ by a few color levels that are too small to see, so allow a small tolerance when comparing. When a page needs a new API route, add it to `scripts/lib/web-fixtures.mjs`. The command reports any route that is missing.
 
@@ -85,7 +86,8 @@ If an older local database reports that migration `20260402142846` was modified 
 ## Repo Structure Overview
 
 - `apps/sp-api` - NestJS backend
-- `apps/sp-web` - Angular frontend
+- `apps/sp-web` - Angular frontend, which the Docker image ships
+- `apps/sp-web-vue` - Vue frontend that will replace it, see its [`README.md`](apps/sp-web-vue/README.md)
 - `packages/shared-types` - shared DTOs and enums
 - `packages/core-domain` - shared domain rules and logic
 - `prisma` - Prisma schema and migrations

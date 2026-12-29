@@ -8,6 +8,7 @@ Setup, the dev stack, and the release process are documented in `CONTRIBUTING.md
 
 - `apps/sp-api`: NestJS 11 API, one folder per feature. External services are in `src/providers/{stash,stashdb,whisparr}`.
 - `apps/sp-web`: Angular 21 with PrimeNG. `core/api` holds the HTTP services, `pages` the routed screens, `shared` the reusable components.
+- `apps/sp-web-vue`: Vue 3 with PrimeVue and Pinia. It is replacing `apps/sp-web` page by page, and the Docker image still ships the Angular app. Pages that have not moved use `pendingPage` in `src/core/router/routes.ts`.
 - `prisma/`: schema and migrations for the whole repo. Run Prisma from the repo root.
 - `compose.yaml`: development services only. `infrastructure/compose/compose.example.yaml` is for people who self-host.
 
@@ -21,8 +22,11 @@ Setup, the dev stack, and the release process are documented in `CONTRIBUTING.md
 | Start and configure the dev stack only | `pnpm run dev:up` |
 | Rerun only the Stasharr setup (API must be running) | `pnpm run dev:setup` |
 | Run the web app (port 4200) | `pnpm run web` |
+| Run the Vue web app (port 4201) | `pnpm run web:vue` |
 | Test the API (Jest) | `pnpm --filter ./apps/sp-api test` |
 | Test the web app (Vitest) | `pnpm --filter ./apps/sp-web test` |
+| Test the Vue web app (Vitest) | `pnpm --filter ./apps/sp-web-vue test` |
+| Take screenshots of a web build with made-up data | `pnpm run web:screenshots` |
 | Test one web file | `cd apps/sp-web && pnpm exec vitest run <path>` |
 | Check workflow files | `docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint` |
 
@@ -39,6 +43,11 @@ Setup, the dev stack, and the release process are documented in `CONTRIBUTING.md
 ### Web
 - Use standalone components, signals for state, and `inject()`.
 - Never let a form fail silently. If validation stops a submit, show why. Keep form limits the same as the API DTO.
+
+### Vue web app
+- Test through `mountApp` and `stubApi` in `src/testing`, which run the real app with a fake API.
+- `primevue`, `@primeuix/themes`, and `primeicons` stay pinned to their last MIT releases. Later major versions are commercial.
+- Page components have a wrapper around them in the shell, so a page root can center itself.
 
 ### Database
 - Change the schema with a new migration. Do not edit one that has been applied.
