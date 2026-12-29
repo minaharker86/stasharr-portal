@@ -1,0 +1,17 @@
+<p-dialog
+  header="Studio"
+  [visible]="openStudioIds().length > 0"
+  (visibleChange)="onVisibleChange($event)"
+  [modal]="true"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [blockScroll]="true"
+  closeAriaLabel="Close studio"
+  [style]="{ width: 'min(1400px, 96vw)', height: '92dvh', maxHeight: '92dvh' }"
+  styleClass="studio-dialog"
+>
+  @for (studioId of openStudioIds(); track studioId) {
+    <app-studio-page [dialogStudioId]="studioId" />
+  }
+</p-dialog>

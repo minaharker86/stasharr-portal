@@ -1,5 +1,11 @@
 import { Transform } from 'class-transformer';
-import { IsArray, IsIn, IsOptional, IsString } from 'class-validator';
+import {
+  IsArray,
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { DiscoverQueryDto } from '../../discover/dto/discover-query.dto';
 
 export const SCENE_FEED_SORT_VALUES = [
@@ -68,6 +74,11 @@ export class ScenesQueryDto extends DiscoverQueryDto {
   @IsArray()
   @IsString({ each: true })
   studioIds?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  title?: string;
 
   @IsOptional()
   @IsIn(SCENE_TAG_MATCH_MODE_VALUES)

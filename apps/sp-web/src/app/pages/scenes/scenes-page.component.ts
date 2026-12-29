@@ -37,6 +37,7 @@ import {
   SortDirection,
   SceneTagMatchMode,
   SceneTagOption,
+  SCENE_TITLE_FILTER_MAX_LENGTH,
   isSceneStatusRequestable,
 } from '../../core/api/discover.types';
 import { RuntimeHealthService } from '../../core/api/runtime-health.service';
@@ -121,8 +122,10 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly studioSearchTerms = new Subject<string>();
   private readonly tagSearchTerms = new Subject<string>();
+  private readonly titleTerms = new Subject<string>();
   private studioSearchSubscription: Subscription | null = null;
   private tagSearchSubscription: Subscription | null = null;
+  private titleSubscription: Subscription | null = null;
   private queryParamSubscription: Subscription | null = null;
   private observer: IntersectionObserver | null = null;
   private sentinelElement: HTMLDivElement | null = null;
@@ -167,6 +170,10 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly selectedFavorites = signal<FavoritesFilterOption>(
     ScenesPageComponent.DEFAULT_FAVORITES,
   );
+  /** What is typed in the box. `titleFilter` is the part the shown scenes already use. */
+  protected readonly titleInput = signal('');
+  protected readonly titleFilter = signal('');
+  protected readonly titleMaxLength = SCENE_TITLE_FILTER_MAX_LENGTH;
   protected readonly tagSearchTerm = signal('');
   protected readonly selectedTagMode = signal<SceneTagMatchMode>(
     ScenesPageComponent.DEFAULT_TAG_MODE,
@@ -199,6 +206,7 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.runtimeHealthService.ensureStarted();
     this.setupStudioSearch();
     this.setupTagSearch();
+    this.setupTitleFilter();
     this.setupUrlStateSync();
   }
 
@@ -213,6 +221,7 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.observer?.disconnect();
     this.studioSearchSubscription?.unsubscribe();
     this.tagSearchSubscription?.unsubscribe();
+    this.titleSubscription?.unsubscribe();
     this.queryParamSubscription?.unsubscribe();
   }
 
@@ -318,6 +327,8 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
       this.selectedDirection() !== ScenesPageComponent.DEFAULT_DIRECTION ||
       this.selectedFavorites() !== ScenesPageComponent.DEFAULT_FAVORITES ||
       this.selectedTagMode() !== ScenesPageComponent.DEFAULT_TAG_MODE ||
+      this.titleInput().trim().length > 0 ||
+      this.titleFilter().length > 0 ||
       this.selectedTags().length > 0 ||
       this.selectedStudios().length > 0
     );
@@ -332,6 +343,8 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedDirection.set(ScenesPageComponent.DEFAULT_DIRECTION);
     this.selectedFavorites.set(ScenesPageComponent.DEFAULT_FAVORITES);
     this.selectedTagMode.set(ScenesPageComponent.DEFAULT_TAG_MODE);
+    this.titleFilter.set('');
+    this.onTitleInputChanged('');
     this.selectedTags.set([]);
     this.selectedTagIdsModel.set([]);
     this.tagSearchTerm.set('');
@@ -378,6 +391,11 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected indexingGuidance(): string {
     return initialIndexingGuidance();
+  }
+
+  protected onTitleInputChanged(nextValue: string): void {
+    this.titleInput.set(nextValue);
+    this.titleTerms.next(nextValue);
   }
 
   protected onTagFilterChanged(nextValue: string | null | undefined): void {
@@ -542,6 +560,7 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
         this.selectedTagMode(),
         this.selectedFavoritesFilter(),
         this.selectedStudioIds(),
+        this.titleFilter() || undefined,
       )
       .pipe(
         finalize(() => {
@@ -602,7 +621,8 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.total.set(0);
     this.hasMore.set(true);
     this.items.set([]);
-    this.loading.set(false);
+    // Stay in the loading state while an outdated request finishes.
+    this.loading.set(this.inFlight());
     this.loadingMore.set(false);
     this.error.set(null);
     this.loadMoreError.set(null);
@@ -666,6 +686,7 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
     mode: SceneTagMatchMode;
     tagIds: string[];
     tagNamesById: Map<string, string>;
+    title: string;
     studioIds: string[];
     studioNamesById: Map<string, string>;
   } {
@@ -737,6 +758,7 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
       mode,
       tagIds,
       tagNamesById,
+      title: (queryParamMap.get('title') ?? '').trim().slice(0, SCENE_TITLE_FILTER_MAX_LENGTH),
       studioIds,
       studioNamesById,
     };
@@ -749,6 +771,7 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
     mode: SceneTagMatchMode;
     tagIds: string[];
     tagNamesById: Map<string, string>;
+    title: string;
     studioIds: string[];
     studioNamesById: Map<string, string>;
   }): boolean {
@@ -761,6 +784,7 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
       this.selectedDirection() !== state.direction ||
       this.selectedFavorites() !== state.favorites ||
       this.selectedTagMode() !== state.mode ||
+      this.titleFilter() !== state.title ||
       tagsChanged ||
       studiosChanged;
 
@@ -772,6 +796,11 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedDirection.set(state.direction);
     this.selectedFavorites.set(state.favorites);
     this.selectedTagMode.set(state.mode);
+    if (this.titleFilter() !== state.title) {
+      this.titleFilter.set(state.title);
+      // Also replaces a typed term that has not been applied yet.
+      this.onTitleInputChanged(state.title);
+    }
     this.selectedTagIdsModel.set(state.tagIds);
 
     if (tagsChanged) {
@@ -830,6 +859,7 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
         this.selectedTagMode() === ScenesPageComponent.DEFAULT_TAG_MODE
           ? null
           : this.selectedTagMode(),
+      title: this.titleFilter() || null,
       tags: this.selectedTagIds().length > 0 ? this.selectedTagIds().join(',') : null,
       tagNames:
         this.selectedTags().length > 0
@@ -856,6 +886,7 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
     const currentStashFavPerformers = current.get('stashFavPerformers');
     const currentStashFavStudios = current.get('stashFavStudios');
     const currentStashFavTags = current.get('stashFavTags');
+    const currentTitle = current.get('title');
     const currentTags = current.get('tags');
     const currentTagNames = current.get('tagNames');
     const currentStudios = current.get('studios');
@@ -870,6 +901,7 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
       (currentStashFavStudios ?? null) === next.stashFavStudios &&
       (currentStashFavTags ?? null) === next.stashFavTags &&
       (currentMode ?? null) === next.mode &&
+      (currentTitle ?? null) === next.title &&
       (currentTags ?? null) === next.tags &&
       (currentTagNames ?? null) === next.tagNames &&
       (currentStudios ?? null) === next.studios &&
@@ -895,6 +927,23 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
       queryParamMap.has('stashFavStudios') ||
       queryParamMap.has('stashFavTags')
     );
+  }
+
+  private setupTitleFilter(): void {
+    this.titleSubscription = this.titleTerms
+      .pipe(
+        debounceTime(ScenesPageComponent.SEARCH_DEBOUNCE_MS),
+        map((value) => value.trim()),
+      )
+      .subscribe((title) => {
+        if (title === this.titleFilter()) {
+          return;
+        }
+
+        this.titleFilter.set(title);
+        this.syncUrlWithCurrentFilters(true);
+        this.resetFeedAndReload();
+      });
   }
 
   private setupTagSearch(): void {

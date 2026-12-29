@@ -5,6 +5,10 @@
   font-family: var(--app-font-family);
 }
 
+:host(.in-dialog) {
+  min-height: 0;
+}
+
 h1,
 h2,
 p,
@@ -357,6 +361,14 @@ ul {
 
 .filter-grid {
   margin-top: 0.55rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+}
+
+.filter-panel {
+  min-width: 0;
 }
 
 .tag-input-row {
@@ -389,7 +401,8 @@ ul {
     grid-template-columns: 1fr;
   }
 
-  .controls-row {
+  .controls-row,
+  .filter-grid {
     grid-template-columns: 1fr;
   }
 }

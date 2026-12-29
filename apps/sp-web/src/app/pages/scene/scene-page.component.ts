@@ -17,6 +17,8 @@ import {
 } from '../../core/api/discover.types';
 import { SceneRequestModalComponent } from '../../shared/scene-request-modal/scene-request-modal.component';
 import { SceneStatusBadgeComponent } from '../../shared/scene-status-badge/scene-status-badge.component';
+import { StudioDialogService } from '../../shared/studio-dialog/studio-dialog.service';
+import { StudioLinkDirective } from '../../shared/studio-dialog/studio-link.directive';
 
 interface SceneLifecycleStep {
   system: string;
@@ -36,6 +38,7 @@ interface SceneLifecycleStep {
     ButtonDirective,
     SceneStatusBadgeComponent,
     SceneRequestModalComponent,
+    StudioLinkDirective,
   ],
   templateUrl: './scene-page.component.html',
   styleUrl: './scene-page.component.scss',
@@ -45,8 +48,11 @@ export class ScenePageComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly discoverService = inject(DiscoverService);
   private readonly notifications = inject(AppNotificationsService);
+  private readonly studioDialog = inject(StudioDialogService);
   private previousFocusedElement: HTMLElement | null = null;
   private routeSubscription: Subscription | null = null;
+  private favoriteChangesSubscription: Subscription | null = null;
+  private routeSceneId: string | null = null;
 
   @ViewChild('requestTriggerButton')
   private requestTriggerButton?: ElementRef<HTMLButtonElement>;
@@ -65,6 +71,12 @@ export class ScenePageComponent implements OnInit, OnDestroy {
   protected readonly backLinkLabel = signal('Back to Scenes');
 
   ngOnInit(): void {
+    this.favoriteChangesSubscription = this.studioDialog.favoriteChanges.subscribe(
+      ({ studioId, isFavorite }) =>
+        this.scene.update((current) =>
+          current?.studioId === studioId ? { ...current, studioIsFavorite: isFavorite } : current,
+        ),
+    );
     this.routeSubscription = combineLatest([
       this.route.paramMap,
       this.route.queryParamMap,
@@ -76,17 +88,25 @@ export class ScenePageComponent implements OnInit, OnDestroy {
 
       const stashIdParam = paramMap.get('stashId')?.trim();
       if (!stashIdParam) {
+        this.routeSceneId = null;
         this.error.set('Scene id is missing from the route.');
         this.loading.set(false);
         return;
       }
 
+      // Query parameters also change when the studio dialog opens or closes.
+      if (this.routeSceneId === stashIdParam) {
+        return;
+      }
+
+      this.routeSceneId = stashIdParam;
       this.loadScene(stashIdParam);
     });
   }
 
   ngOnDestroy(): void {
     this.routeSubscription?.unsubscribe();
+    this.favoriteChangesSubscription?.unsubscribe();
   }
 
   protected retry(): void {

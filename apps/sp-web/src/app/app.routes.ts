@@ -24,7 +24,6 @@ import { SettingsOverviewPageComponent } from './pages/settings/settings-overvie
 import { SettingsPageComponent } from './pages/settings/settings-page.component';
 import { PerformersPageComponent } from './pages/performers/performers-page.component';
 import { PerformerPageComponent } from './pages/performer/performer-page.component';
-import { StudiosPageComponent } from './pages/studios/studios-page.component';
 import { StudioPageComponent } from './pages/studio/studio-page.component';
 
 export const routes: Routes = [
@@ -75,7 +74,10 @@ export const routes: Routes = [
       },
       {
         path: 'studios',
-        component: StudiosPageComponent,
+        loadComponent: () =>
+          import('./pages/studios/studios-page.component').then(
+            (module) => module.StudiosPageComponent,
+          ),
       },
       {
         path: 'performer/:performerId',

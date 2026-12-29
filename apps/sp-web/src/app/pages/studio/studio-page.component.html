@@ -1,11 +1,13 @@
 <main class="app-page-shell app-page-shell--wide">
-  <a
-    class="back-link app-back-link"
-    [routerLink]="backLinkPath()"
-    [queryParams]="backLinkQueryParams()"
-  >
-    {{ backLinkLabel() }}
-  </a>
+  @if (!inDialog()) {
+    <a
+      class="back-link app-back-link"
+      [routerLink]="backLinkPath()"
+      [queryParams]="backLinkQueryParams()"
+    >
+      {{ backLinkLabel() }}
+    </a>
+  }
 
   @if (loadingStudio()) {
     <div class="app-blocking-loader" role="status" aria-live="polite">
@@ -114,8 +116,7 @@
           <article class="hierarchy-card">
             <a
               class="hierarchy-link-stretch"
-              [routerLink]="['/studio', parentStudio.id]"
-              [queryParams]="{ returnTo: currentRouteUrl() }"
+              [appStudioLink]="parentStudio.id"
               [attr.aria-label]="'View studio ' + parentStudio.name"
             ></a>
             <p class="hierarchy-name">{{ parentStudio.name }}</p>
@@ -134,8 +135,7 @@
               <article class="child-card">
                 <a
                   class="hierarchy-link-stretch"
-                  [routerLink]="['/studio', child.id]"
-                  [queryParams]="{ returnTo: currentRouteUrl() }"
+                  [appStudioLink]="child.id"
                   [attr.aria-label]="'View studio ' + child.name"
                 ></a>
                 @if (child.imageUrl) {
@@ -238,6 +238,18 @@
       </div>
 
       <div class="filter-grid">
+        <label class="control-field app-control-field">
+          <span class="app-control-label">Scene Title</span>
+          <input
+            class="title-input app-control-input"
+            type="search"
+            [ngModel]="titleInput()"
+            (ngModelChange)="onTitleInputChanged($event)"
+            [attr.maxlength]="titleMaxLength"
+            placeholder="Search scene titles"
+          />
+        </label>
+
         <div class="filter-panel">
           <label class="control-field app-control-field">
             <span class="app-control-label">Tags</span>

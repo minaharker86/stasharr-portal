@@ -56,6 +56,9 @@ export type SceneFeedSort = 'DATE' | 'TRENDING' | 'TITLE' | 'CREATED_AT' | 'UPDA
 export type SortDirection = 'ASC' | 'DESC';
 
 export type SceneTagMatchMode = 'OR' | 'AND';
+/** Must match the limit in the API's ScenesQueryDto. */
+export const SCENE_TITLE_FILTER_MAX_LENGTH = 200;
+
 export type SceneFavoritesFilter = 'ALL' | 'PERFORMER' | 'STUDIO';
 
 export interface SceneTagOption {
