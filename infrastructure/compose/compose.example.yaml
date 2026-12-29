@@ -21,7 +21,7 @@ services:
 
   app:
     # Change latest to an exact release like v0.1.0 if you want to pin upgrades.
-    image: ghcr.io/enymawse/stasharr-portal:latest
+    image: ghcr.io/minaharker86/stasharr-portal:latest
     depends_on:
       postgres:
         condition: service_healthy

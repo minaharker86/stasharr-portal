@@ -2,9 +2,11 @@
 
 Stasharr is a self-hosted console that discovers scenes from a supported catalog provider, sends acquisitions to Whisparr, and validates availability against your local Stash library.
 
-[![Latest release](https://img.shields.io/github/v/release/enymawse/stasharr-portal?display_name=tag&sort=semver&style=for-the-badge)](https://github.com/enymawse/stasharr-portal/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/enymawse/stasharr-portal/ci.yml?branch=main&label=CI&style=for-the-badge)](https://github.com/enymawse/stasharr-portal/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/enymawse/stasharr-portal?&style=for-the-badge)](LICENSE)
+> This is a modified version of [enymawse/stasharr-portal](https://github.com/enymawse/stasharr-portal), maintained separately since December 2026. Please report problems with this version here, not to the original project.
+
+[![Latest release](https://img.shields.io/github/v/release/minaharker86/stasharr-portal?display_name=tag&sort=semver&style=for-the-badge)](https://github.com/minaharker86/stasharr-portal/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/minaharker86/stasharr-portal/ci.yml?branch=main&label=CI&style=for-the-badge)](https://github.com/minaharker86/stasharr-portal/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/minaharker86/stasharr-portal?&style=for-the-badge)](LICENSE)
 [![Self-hosted](https://img.shields.io/badge/self--hosted-yes-0f766e?&style=for-the-badge)](#self-hosted-quick-start)
 [![Deploy: Docker Compose](https://img.shields.io/badge/deploy-Docker%20Compose-2496ED?logo=docker&logoColor=white&style=for-the-badge)](#self-hosted-quick-start)
 [![Auth: local admin](https://img.shields.io/badge/auth-local%20admin-475569?&style=for-the-badge)](#self-hosted-quick-start)
@@ -50,7 +52,7 @@ services:
 
   app:
     # Change latest to an exact release like v0.1.0 if you want to pin upgrades.
-    image: ghcr.io/enymawse/stasharr-portal:latest
+    image: ghcr.io/minaharker86/stasharr-portal:latest
     depends_on:
       postgres:
         condition: service_healthy
@@ -157,3 +159,7 @@ If an older local database says migration `20260402142846` was modified after it
 ## Contributing
 
 For repo structure, release automation, CI expectations, PR conventions, and contributor deployment notes, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License And Credits
+
+Stasharr is licensed under the [GNU General Public License v3.0](LICENSE). It is based on [stasharr-portal](https://github.com/enymawse/stasharr-portal) by enymawse and its contributors. See the Git history for the changes made in this version.

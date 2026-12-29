@@ -76,7 +76,7 @@ If an older local database reports that migration `20260402142846` was modified 
 
 ## Container Images
 
-Stasharr publishes one production image to GHCR at `ghcr.io/enymawse/stasharr-portal`.
+Stasharr publishes one production image to GHCR at `ghcr.io/minaharker86/stasharr-portal`, for `linux/amd64` and `linux/arm64`.
 
 - Pushes to `main` publish development tags `edge` and `sha-<shortsha>`.
 - Pushes of release tags matching `vX.Y.Z` publish `vX.Y.Z`, `vX.Y`, `vX`, and `latest`.
@@ -97,7 +97,19 @@ Stasharr uses one repo-level product version for the whole repository.
 
 [`.github/workflows/release-please.yml`](.github/workflows/release-please.yml) runs on pushes to `main` and expects a dedicated `RELEASE_PLEASE_TOKEN` repository secret. Commits land on `main`, `release-please` opens or updates a release PR, and merging that PR updates `version.txt` and `CHANGELOG.md`, creates the `vX.Y.Z` tag, and publishes the GitHub Release.
 
-If the repository is still at `0.0.0` with no official release yet, bootstrap the first release by merging the setup PR with `Release-As: 0.1.0` in the final commit body. After that, let `release-please` drive normal SemVer releases.
+Versions continue from upstream `0.2.0`. `bootstrap-sha` in `release-please-config.json` marks that upstream release, so the first changelog entry here covers only later commits. It has no effect once this repository has its own release.
+
+### First Release Setup
+
+These steps are needed once, by an owner of the GitHub repository:
+
+1. Enable workflows in the Actions tab. GitHub disables them on new forks.
+2. Create a fine-grained personal access token limited to this repository, with read and write access to Contents, Issues, and Pull requests. Save it as the `RELEASE_PLEASE_TOKEN` Actions secret.
+3. Enable Issues in the repository settings, so users can report problems and `release-please` can label its pull requests.
+4. Push to `main` and wait for the `edge` image to publish. Then make the `stasharr-portal` package public in its package settings.
+5. Merge the `release-please` pull request. This publishes the first `latest` image, which the README quick start needs.
+
+Do not push the upstream `v0.1.0` and `v0.2.0` tags to this repository. The publish workflow would release upstream code as `latest`.
 
 ## Release-Please Expectations
 

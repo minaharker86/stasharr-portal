@@ -47,9 +47,10 @@ describe('SettingsAboutPageComponent', () => {
     expect(text).toContain('sp-api');
     expect(text.toLowerCase()).not.toContain('stub');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      'https://github.com/minaharker86/stasharr-portal',
+      'https://github.com/minaharker86/stasharr-portal#self-hosted-quick-start',
+      'https://github.com/minaharker86/stasharr-portal/releases',
       'https://github.com/enymawse/stasharr-portal',
-      'https://github.com/enymawse/stasharr-portal#self-hosted-quick-start',
-      'https://github.com/enymawse/stasharr-portal/releases',
     ]);
     expect(links.some((link) => link.getAttribute('href') === '#')).toBe(false);
   });
