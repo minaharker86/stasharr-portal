@@ -41,6 +41,7 @@ import {
   SceneTagOption,
   SortDirection,
   StudioDetails,
+  SCENE_TITLE_FILTER_MAX_LENGTH,
   isSceneStatusRequestable,
 } from '../../core/api/discover.types';
 import { SceneCardComponent } from '../../shared/scene-card/scene-card.component';
@@ -122,8 +123,10 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly discoverService = inject(DiscoverService);
   private readonly notifications = inject(AppNotificationsService);
   private readonly tagSearchTerms = new Subject<string>();
+  private readonly titleTerms = new Subject<string>();
   private routeSubscription: Subscription | null = null;
   private tagSearchSubscription: Subscription | null = null;
+  private titleSubscription: Subscription | null = null;
   private observer: IntersectionObserver | null = null;
   private sentinelElement: HTMLDivElement | null = null;
   private sentinelIntersecting = false;
@@ -166,6 +169,10 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly selectedTagMode = signal<SceneTagMatchMode>(
     StudioPageComponent.DEFAULT_TAG_MODE,
   );
+  /** What is typed in the box. `titleFilter` is the part the shown scenes already use. */
+  protected readonly titleInput = signal('');
+  protected readonly titleFilter = signal('');
+  protected readonly titleMaxLength = SCENE_TITLE_FILTER_MAX_LENGTH;
   protected readonly tagSearchTerm = signal('');
   protected readonly selectedTags = signal<SceneTagOption[]>([]);
   protected readonly tagSelectedIdsModel = signal<string[]>([]);
@@ -205,6 +212,7 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.setupTagSearch();
+    this.setupTitleFilter();
 
     if (this.dialogStudioId) {
       this.studioId.set(this.dialogStudioId);
@@ -254,6 +262,7 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.routeSubscription?.unsubscribe();
     this.tagSearchSubscription?.unsubscribe();
+    this.titleSubscription?.unsubscribe();
     if (this.observer && this.sentinelElement) {
       this.observer.unobserve(this.sentinelElement);
     }
@@ -468,6 +477,11 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  protected onTitleInputChanged(nextValue: string): void {
+    this.titleInput.set(nextValue);
+    this.titleTerms.next(nextValue);
+  }
+
   protected onTagFilterChanged(nextValue: string | null | undefined): void {
     const nextTerm = (nextValue ?? '').trimStart();
     this.tagSearchTerm.set(nextTerm);
@@ -612,6 +626,7 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
         this.selectedTagMode(),
         this.selectedFavoritesFilter(),
         [currentStudioId],
+        this.titleFilter() || undefined,
       )
       .pipe(
         finalize(() => {
@@ -670,7 +685,8 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.scenesTotal.set(0);
     this.scenesHasMore.set(true);
     this.scenes.set([]);
-    this.loadingScenes.set(false);
+    // Stay in the loading state while an outdated request finishes.
+    this.loadingScenes.set(this.scenesInFlight());
     this.loadingMoreScenes.set(false);
     this.scenesError.set(null);
     this.loadMoreScenesError.set(null);
@@ -681,6 +697,23 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     this.loadNextScenesPage();
+  }
+
+  private setupTitleFilter(): void {
+    this.titleSubscription = this.titleTerms
+      .pipe(
+        debounceTime(StudioPageComponent.SEARCH_DEBOUNCE_MS),
+        map((value) => value.trim()),
+      )
+      .subscribe((title) => {
+        if (title === this.titleFilter()) {
+          return;
+        }
+
+        this.titleFilter.set(title);
+        this.syncUrlWithCurrentFilters(true);
+        this.resetScenesAndReload();
+      });
   }
 
   private setupTagSearch(): void {
@@ -733,6 +766,7 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
     mode: SceneTagMatchMode;
     tagIds: string[];
     tagNamesById: Map<string, string>;
+    title: string;
   } {
     const sortParam = queryParamMap.get('sort');
     const sort: SceneFeedSort =
@@ -785,6 +819,7 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
       mode,
       tagIds: this.dedupeStrings(rawTagIds),
       tagNamesById,
+      title: (queryParamMap.get('title') ?? '').trim().slice(0, SCENE_TITLE_FILTER_MAX_LENGTH),
     };
   }
 
@@ -795,6 +830,7 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
     mode: SceneTagMatchMode;
     tagIds: string[];
     tagNamesById: Map<string, string>;
+    title: string;
   }): boolean {
     const currentTagIds = this.selectedTagIds();
     const tagsChanged = !this.areStringArraysEqual(currentTagIds, state.tagIds);
@@ -803,6 +839,7 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
       this.sceneSortDirection() !== state.direction ||
       this.selectedFavorites() !== state.favorites ||
       this.selectedTagMode() !== state.mode ||
+      this.titleFilter() !== state.title ||
       tagsChanged;
 
     if (!changed) {
@@ -813,6 +850,11 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.sceneSortDirection.set(state.direction);
     this.selectedFavorites.set(state.favorites);
     this.selectedTagMode.set(state.mode);
+    if (this.titleFilter() !== state.title) {
+      this.titleFilter.set(state.title);
+      // Also replaces a typed term that has not been applied yet.
+      this.onTitleInputChanged(state.title);
+    }
     this.tagSelectedIdsModel.set(state.tagIds);
 
     if (tagsChanged) {
@@ -856,6 +898,7 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
         this.selectedTagMode() === StudioPageComponent.DEFAULT_TAG_MODE
           ? null
           : this.selectedTagMode(),
+      title: this.titleFilter() || null,
       tags: this.selectedTagIds().length > 0 ? this.selectedTagIds().join(',') : null,
       tagNames:
         this.selectedTags().length > 0
@@ -871,6 +914,7 @@ export class StudioPageComponent implements OnInit, AfterViewInit, OnDestroy {
       (current.get('dir') ?? null) === next.dir &&
       (current.get('fav') ?? null) === next.fav &&
       (current.get('mode') ?? null) === next.mode &&
+      (current.get('title') ?? null) === next.title &&
       (current.get('tags') ?? null) === next.tags &&
       (current.get('tagNames') ?? null) === next.tagNames
     ) {

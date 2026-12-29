@@ -44,6 +44,18 @@
     </div>
 
     <div class="controls-row">
+      <label class="control-field title-field">
+        <span>Scene Title</span>
+        <input
+          class="title-input"
+          type="search"
+          [ngModel]="titleInput()"
+          (ngModelChange)="onTitleInputChanged($event)"
+          [attr.maxlength]="titleMaxLength"
+          placeholder="Search scene titles"
+        />
+      </label>
+
       <label class="control-field">
         <span>Studio Filter</span>
         <div class="studio-picker-shell">

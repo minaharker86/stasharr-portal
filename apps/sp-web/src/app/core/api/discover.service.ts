@@ -39,6 +39,7 @@ export class DiscoverService {
     tagMode?: SceneTagMatchMode,
     favorites?: SceneFavoritesFilter,
     studioIds?: string[],
+    title?: string,
   ): Observable<ScenesFeedResponse> {
     let params = new HttpParams().set('page', page.toString()).set('perPage', perPage.toString());
 
@@ -59,6 +60,10 @@ export class DiscoverService {
     }
     if (studioIds && studioIds.length > 0) {
       params = params.set('studioIds', studioIds.join(','));
+    }
+
+    if (title) {
+      params = params.set('title', title);
     }
 
     return this.http.get<ScenesFeedResponse>('/api/scenes', { params });

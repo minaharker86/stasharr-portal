@@ -437,6 +437,27 @@ describe('ScenesService', () => {
     });
   });
 
+  it.each([
+    ['  Beach Day ', 'Beach Day'],
+    ['   ', undefined],
+  ])('forwards the title %j to stashdb adapter as %j', async (given, sent) => {
+    await service.getScenesFeed(
+      1,
+      25,
+      'DATE',
+      undefined,
+      [],
+      'OR',
+      undefined,
+      [],
+      given,
+    );
+
+    const [config] = (stashdbAdapter.getScenesBySort as jest.Mock).mock
+      .calls[0] as [{ title?: string }];
+    expect(config.title).toBe(sent);
+  });
+
   it('returns scene tag options from stashdb', async () => {
     stashdbAdapter.searchTags = jest.fn().mockResolvedValue([
       {

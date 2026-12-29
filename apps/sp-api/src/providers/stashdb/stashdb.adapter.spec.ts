@@ -533,6 +533,57 @@ describe('StashdbAdapter', () => {
     expect(requestBody.query).not.toContain('tags:');
   });
 
+  it('sends the title as a variable next to the other scene filters', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({ data: { queryScenes: { count: 0, scenes: [] } } }),
+    } as Response);
+
+    await adapter.getScenesBySort({
+      baseUrl: 'http://stashdb.local/graphql',
+      page: 1,
+      perPage: 25,
+      sort: 'DATE',
+      studioIds: ['studio-1'],
+      title: 'say "hi" }',
+    });
+
+    const requestBody = JSON.parse(
+      (fetchMock.mock.calls[0] as [string, { body: string }])[1].body,
+    ) as { query: string; variables: Record<string, unknown> };
+
+    expect(requestBody.query).toContain('$title: String');
+    expect(requestBody.query).toContain('title: $title');
+    expect(requestBody.query).not.toContain('say');
+    expect(requestBody.variables).toMatchObject({
+      studioIds: ['studio-1'],
+      title: 'say "hi" }',
+    });
+  });
+
+  it('omits the title filter when no title is given', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({ data: { queryScenes: { count: 0, scenes: [] } } }),
+    } as Response);
+
+    await adapter.getScenesBySort({
+      baseUrl: 'http://stashdb.local/graphql',
+      page: 1,
+      perPage: 25,
+      sort: 'DATE',
+      title: '  ',
+    });
+
+    const requestBody = JSON.parse(
+      (fetchMock.mock.calls[0] as [string, { body: string }])[1].body,
+    ) as { query: string };
+
+    expect(requestBody.query).not.toContain('$title');
+  });
+
   it('omits favorites filter when favorites is unset', async () => {
     fetchMock.mockResolvedValue({
       ok: true,

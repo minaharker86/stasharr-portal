@@ -173,6 +173,21 @@ header p {
   padding: 0.38rem 0.44rem;
 }
 
+.title-field {
+  grid-column: 1 / -1;
+}
+
+.control-field .title-input {
+  height: 2.5rem;
+  padding: 0 0.55rem;
+}
+
+.title-input:focus {
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--focus-ring) 44%, transparent);
+}
+
 .sort-direction-toggle {
   width: 2.5rem;
   min-width: 2.5rem;

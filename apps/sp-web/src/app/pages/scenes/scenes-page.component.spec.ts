@@ -204,6 +204,7 @@ describe('ScenesPageComponent', () => {
       'OR',
       undefined,
       [],
+      undefined,
     );
     expect(navigateSpy).not.toHaveBeenCalled();
     expect(resetButton?.disabled).toBe(true);
@@ -266,6 +267,7 @@ describe('ScenesPageComponent', () => {
       'OR',
       undefined,
       [],
+      undefined,
     );
     expect(navigateSpy).toHaveBeenCalledWith([], {
       relativeTo: expect.anything(),
@@ -279,6 +281,7 @@ describe('ScenesPageComponent', () => {
         stashFavStudios: null,
         stashFavTags: null,
         mode: null,
+        title: null,
         tags: null,
         tagNames: null,
         studios: null,
@@ -306,6 +309,7 @@ describe('ScenesPageComponent', () => {
       'OR',
       undefined,
       [],
+      undefined,
     );
     expect(navigateSpy).toHaveBeenCalledWith([], {
       relativeTo: expect.anything(),
@@ -319,6 +323,7 @@ describe('ScenesPageComponent', () => {
         stashFavStudios: null,
         stashFavTags: null,
         mode: null,
+        title: null,
         tags: null,
         tagNames: null,
         studios: null,
@@ -368,5 +373,47 @@ describe('ScenesPageComponent', () => {
     expect(alert?.textContent).toContain('Catalog discovery needs attention');
     expect(fixture.nativeElement.textContent).toContain('Repair integrations');
     expect(repairLink).toBeTruthy();
+  });
+
+  it('filters by scene title after a pause in typing', async () => {
+    const { fixture, discoverService, navigateSpy } = await renderPage();
+    const input = fixture.nativeElement.querySelector('.title-input') as HTMLInputElement;
+    vi.useFakeTimers();
+    try {
+      for (const value of ['  bea', '  beach ']) {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        vi.advanceTimersByTime(100);
+      }
+      expect(discoverService.getScenesFeed).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(300);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(discoverService.getScenesFeed).toHaveBeenCalledTimes(2);
+    expect(discoverService.getScenesFeed.mock.lastCall?.[8]).toBe('beach');
+    expect(navigateSpy).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ title: 'beach' }),
+        replaceUrl: true,
+      }),
+    );
+  });
+
+  it('restores the scene title from the URL and clears it with the other filters', async () => {
+    const { fixture, discoverService } = await renderPage({ title: 'beach' });
+    const input = fixture.nativeElement.querySelector('.title-input') as HTMLInputElement;
+
+    expect(input.value).toBe('beach');
+    expect(discoverService.getScenesFeed.mock.lastCall?.[8]).toBe('beach');
+
+    fixture.nativeElement.querySelector('.reset-filters-button').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(input.value).toBe('');
+    expect(discoverService.getScenesFeed.mock.lastCall?.[8]).toBeUndefined();
   });
 });

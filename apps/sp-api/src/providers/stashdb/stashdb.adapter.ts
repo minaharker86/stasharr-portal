@@ -37,6 +37,7 @@ export interface StashdbAdapterSceneFeedConfig extends StashdbAdapterTrendingCon
   favorites?: StashdbSceneFeedFavorites;
   tagFilter?: StashdbSceneTagFilter;
   studioIds?: string[];
+  title?: string;
 }
 
 export type StashdbSceneFeedFavorites = 'PERFORMER' | 'STUDIO' | 'ALL';
@@ -1311,6 +1312,7 @@ export class StashdbAdapter {
       'studioIds' in config && config.studioIds
         ? [...new Set(config.studioIds.map((id) => id.trim()).filter(Boolean))]
         : [];
+    const title = 'title' in config && config.title ? config.title.trim() : '';
     const tagModifier = tagFilter?.mode === 'AND' ? 'INCLUDES_ALL' : 'INCLUDES';
     const tagVariableDeclaration = tagFilter ? ', $tagIds: [ID!]!' : '';
     const studioVariableDeclaration =
@@ -1323,9 +1325,11 @@ export class StashdbAdapter {
       studioIds.length > 0
         ? ', studios: { value: $studioIds, modifier: INCLUDES }'
         : '';
+    const titleVariableDeclaration = title ? ', $title: String' : '';
+    const titleInput = title ? ', title: $title' : '';
     const query = `
-      query QueryScenes($page: Int!, $perPage: Int!${tagVariableDeclaration}${studioVariableDeclaration}) {
-        queryScenes(input: { sort: ${sort}, direction: ${direction}, page: $page, per_page: $perPage${favoritesInput}${tagInput}${studioInput} }) {
+      query QueryScenes($page: Int!, $perPage: Int!${tagVariableDeclaration}${studioVariableDeclaration}${titleVariableDeclaration}) {
+        queryScenes(input: { sort: ${sort}, direction: ${direction}, page: $page, per_page: $perPage${favoritesInput}${tagInput}${studioInput}${titleInput} }) {
           count
           scenes {
             id
@@ -1366,6 +1370,9 @@ export class StashdbAdapter {
     }
     if (studioIds.length > 0) {
       variables.studioIds = studioIds;
+    }
+    if (title) {
+      variables.title = title;
     }
 
     const payload = await this.executeQuery(config, query, variables);

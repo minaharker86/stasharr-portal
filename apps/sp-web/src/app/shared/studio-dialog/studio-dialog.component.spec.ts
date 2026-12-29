@@ -138,4 +138,17 @@ describe('StudioDialogComponent', () => {
     expect(opener.getAttribute('href')).toBe('/studio/studio-1');
     expect(router.url).toBe('/scenes');
   });
+
+  it('searches scene titles within the studio', async () => {
+    const { router } = await render('/scenes?title=other&studio=studio-1');
+    const input = document.querySelector<HTMLInputElement>('app-studio-page .title-input')!;
+    expect(input.value).toBe('');
+
+    input.value = 'beach';
+    input.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(getScenesFeed.mock.lastCall?.[8]).toBe('beach'));
+
+    expect(getScenesFeed.mock.lastCall?.[7]).toEqual(['studio-1']);
+    expect(router.url).toBe('/scenes?title=other&studio=studio-1');
+  });
 });

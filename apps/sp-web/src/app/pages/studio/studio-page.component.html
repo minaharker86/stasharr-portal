@@ -238,6 +238,18 @@
       </div>
 
       <div class="filter-grid">
+        <label class="control-field app-control-field">
+          <span class="app-control-label">Scene Title</span>
+          <input
+            class="title-input app-control-input"
+            type="search"
+            [ngModel]="titleInput()"
+            (ngModelChange)="onTitleInputChanged($event)"
+            [attr.maxlength]="titleMaxLength"
+            placeholder="Search scene titles"
+          />
+        </label>
+
         <div class="filter-panel">
           <label class="control-field app-control-field">
             <span class="app-control-label">Tags</span>
