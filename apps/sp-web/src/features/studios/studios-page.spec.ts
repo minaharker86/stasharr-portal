@@ -1,7 +1,7 @@
 import type { VueWrapper } from '@vue/test-utils';
 import type { StudioFeedItem, StudioFeedResponse } from '../../core/api/discover.types';
 import { reply } from '../../testing/api';
-import { buildScenesFeed, buildStudioDetails } from '../../testing/fixtures';
+import { buildAutoRequest, buildScenesFeed, buildStudioDetails } from '../../testing/fixtures';
 import { openPage, settle } from '../../testing/open-page';
 import { reportResize } from '../../testing/resize-observer';
 
@@ -18,6 +18,7 @@ const buildStudio = (index: number): StudioFeedItem => ({
   parentStudio: index === 1 ? { id: 'parent', name: 'Parent Co' } : null,
   childStudios: [],
   sceneCount: 1000 + index,
+  autoRequest: index === 2,
 });
 
 function buildPage({ params }: { params: Record<string, string> }): StudioFeedResponse {
@@ -262,6 +263,62 @@ describe('studios page', () => {
     expect(wrapper.find('.show-empty').exists()).toBe(false);
     expect(wrapper.get('.counts-pending').text()).toContain('still being collected');
     expect(wrapper.get('.studio-card').text()).not.toContain('Scenes:');
+  });
+
+  it.each([
+    ['table', '.studio-table tbody tr', '.auto-request-icon'],
+    ['grid', '.studio-card', '.auto-request-badge'],
+  ])('marks studios with automatic requests in the %s', async (mode, item, icon) => {
+    window.localStorage.setItem(STORAGE_KEY, mode);
+    const { wrapper } = await open();
+    const marked = wrapper.findAll(item).map((element) => element.find(icon).exists());
+    expect(marked.slice(0, 3)).toEqual([false, true, false]);
+    expect(wrapper.get(icon).attributes('aria-label')).toBe(
+      'New releases are requested automatically',
+    );
+  });
+
+  it('filters by automatic requests from the first page', async () => {
+    window.localStorage.setItem(STORAGE_KEY, 'grid');
+    const { wrapper, api, url } = await open('/studios?page=2');
+    expect(api.callsTo(FEED)[0]!.params).not.toHaveProperty('autoRequestOnly', 'true');
+    await wrapper.get('#studios-auto-request').setValue(true);
+    await settle();
+    expect(url()).toBe('/studios?auto=1');
+    expect(String(api.callsTo(FEED).at(-1)!.params.autoRequestOnly)).toBe('true');
+    await wrapper.get('#studios-auto-request').setValue(false);
+    await settle();
+    expect(url()).toBe('/studios');
+  });
+
+  it('explains why automatic requests cannot be found before the index is ready', async () => {
+    const { wrapper } = await open('/studios?auto=1', {
+      [FEED]: {
+        ...buildPage({ params: { page: '1', perPage: '0' } }),
+        total: 0,
+        hasMore: false,
+        sceneCountsReady: false,
+      },
+    });
+    expect(wrapper.findAll('.counts-pending')).toHaveLength(1);
+    expect(wrapper.get('.counts-pending').text()).toContain('cannot be found yet');
+  });
+
+  it('updates the icon after a change in the dialog', async () => {
+    window.localStorage.setItem(STORAGE_KEY, 'grid');
+    const { wrapper, requests } = await open('/studios?studio=studio-1', {
+      'GET /api/studios/studio-1': buildStudioDetails(),
+      'GET /api/scenes': buildScenesFeed([]),
+      'GET /api/studios/studio-1/auto-request': buildAutoRequest(),
+      'PUT /api/studios/studio-1/auto-request': ({ body }: { body: object }) =>
+        buildAutoRequest(body),
+    });
+    const card = () => wrapper.get('.studio-card');
+    expect(card().find('.auto-request-badge').exists()).toBe(false);
+    document.querySelector<HTMLElement>('#auto-request-studio-1')!.click();
+    await settle();
+    expect(card().find('.auto-request-badge').exists()).toBe(true);
+    expect(requests()).toHaveLength(1);
   });
 
   it('tries the same page again after a failure', async () => {

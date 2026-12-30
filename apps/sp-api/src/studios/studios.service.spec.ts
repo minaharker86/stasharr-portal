@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { StudioIndexService } from '../indexing/studio-index.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { CatalogProviderService } from '../providers/catalog/catalog-provider.service';
 import { StashdbAdapter } from '../providers/stashdb/stashdb.adapter';
 import { StudiosService } from './studios.service';
@@ -19,6 +20,11 @@ describe('StudiosService', () => {
     findStudios,
   } as unknown as StudioIndexService;
 
+  const findAutoRequests = jest.fn();
+  const prisma = {
+    studioAutoRequest: { findMany: findAutoRequests },
+  } as unknown as PrismaService;
+
   const stashdbIntegration = {
     integrationType: 'STASHDB',
     providerKey: 'STASHDB',
@@ -32,10 +38,12 @@ describe('StudiosService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     findStudios.mockResolvedValue(null);
+    findAutoRequests.mockResolvedValue([]);
     service = new StudiosService(
       catalogProviderService,
       stashdbAdapter,
       studioIndexService,
+      prisma,
     );
 
     catalogProviderService.getConfiguredCatalogProvider = jest
@@ -119,6 +127,7 @@ describe('StudiosService', () => {
           parentStudio: null,
           childStudios: [{ id: 'child-1', name: 'Studio Child' }],
           sceneCount: null,
+          autoRequest: false,
         },
       ],
     });
@@ -169,6 +178,34 @@ describe('StudiosService', () => {
       favoritesOnly: false,
       hideEmpty: true,
     });
+    expect(stashdbAdapter.getStudiosFeed).not.toHaveBeenCalled();
+  });
+
+  it('marks and finds the studios with automatic requests', async () => {
+    findAutoRequests.mockResolvedValue([{ studioId: 'studio-1' }]);
+    await expect(service.getStudiosFeed()).resolves.toMatchObject({
+      items: [{ id: 'studio-1', autoRequest: true }],
+    });
+    expect(findAutoRequests).toHaveBeenCalledWith({
+      where: { providerKey: 'STASHDB', enabled: true },
+      select: { studioId: true },
+    });
+    expect(findStudios).toHaveBeenLastCalledWith(
+      stashdbIntegration,
+      expect.not.objectContaining({ ids: expect.anything() as unknown }),
+    );
+
+    await service.getStudiosFeed(1, 24, { autoRequestOnly: true });
+    expect(findStudios).toHaveBeenLastCalledWith(
+      stashdbIntegration,
+      expect.objectContaining({ ids: ['studio-1'] }),
+    );
+  });
+
+  it('finds no studios with automatic requests until the index is ready', async () => {
+    await expect(
+      service.getStudiosFeed(1, 24, { autoRequestOnly: true }),
+    ).resolves.toMatchObject({ total: 0, items: [], sceneCountsReady: false });
     expect(stashdbAdapter.getStudiosFeed).not.toHaveBeenCalled();
   });
 

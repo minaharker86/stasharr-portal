@@ -17,6 +17,7 @@ import SortHeader from '../../shared/list-display/SortHeader.vue';
 import { useDisplayedList } from '../../shared/list-display/use-displayed-list';
 import { chooseWith, useRouteFilters } from '../../shared/route-query';
 import StudioLink from '../../shared/studio-dialog/StudioLink.vue';
+import { useStudioAutoRequestsStore } from '../../shared/studio-dialog/studio-auto-requests.store';
 import { useStudioFavoritesStore } from '../../shared/studio-dialog/studio-favorites.store';
 import { SORT_OPTIONS, parseStudioListFilters } from './studio-list-filters';
 
@@ -102,6 +103,16 @@ watch(
   (change) => change && setFavorite(change.id, change.isFavorite),
 );
 
+// --- Automatic requests ---
+
+const AUTO_REQUEST_LABEL = 'New releases are requested automatically';
+
+const dialogAutoRequests = useStudioAutoRequestsStore();
+watch(
+  () => dialogAutoRequests.lastChange,
+  (change) => change && patchItem(change.id, { autoRequest: change.autoRequest }),
+);
+
 const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
 </script>
 
@@ -128,9 +139,27 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
       @update:direction="choose('dir', $event)"
       @update:favorites-only="updateFilters({ fav: $event ? '1' : null })"
     >
-      <div class="control-field">
-        <span class="control-label">Has Scenes</span>
-        <div class="hide-empty-row">
+      <template #after-sort>
+        <div class="control-field">
+          <span id="studios-display-label" class="control-label">Display</span>
+          <DisplayToggle
+            aria-labelledby="studios-display-label"
+            :model-value="mode"
+            @update:model-value="setMode"
+          />
+        </div>
+      </template>
+
+      <template #toggles>
+        <div class="toggle">
+          <ToggleSwitch
+            input-id="studios-auto-request"
+            :model-value="filters.autoRequestOnly"
+            @update:model-value="updateFilters({ auto: $event ? '1' : null })"
+          />
+          <label for="studios-auto-request">Show automatic requests only</label>
+        </div>
+        <div class="toggle">
           <ToggleSwitch
             input-id="studios-hide-empty"
             :model-value="display.hideEmpty"
@@ -138,19 +167,14 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
           />
           <label for="studios-hide-empty">Hide empty studios</label>
         </div>
-      </div>
-
-      <div class="control-field">
-        <span id="studios-display-label" class="control-label">Display</span>
-        <DisplayToggle
-          aria-labelledby="studios-display-label"
-          :model-value="mode"
-          @update:model-value="setMode"
-        />
-      </div>
+      </template>
     </DirectoryControls>
 
-    <p v-if="display.hideEmpty && !sceneCountsReady" class="counts-pending" role="status">
+    <p v-if="filters.autoRequestOnly && !sceneCountsReady" class="counts-pending" role="status">
+      The list of studios is still being collected, so studios with automatic requests cannot be
+      found yet.
+    </p>
+    <p v-else-if="display.hideEmpty && !sceneCountsReady" class="counts-pending" role="status">
       Scene counts are still being collected, so studios without scenes are shown for now.
     </p>
 
@@ -184,6 +208,7 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
             </SortHeader>
             <th scope="col">Parent Studio</th>
             <th scope="col" class="number-column">Scenes</th>
+            <th scope="col" class="auto-column" :title="AUTO_REQUEST_LABEL">Auto</th>
             <th scope="col" class="actions-column">Actions</th>
           </tr>
         </template>
@@ -213,6 +238,16 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
             <template v-else>—</template>
           </td>
           <td class="number-column">{{ item.sceneCount?.toLocaleString() ?? '—' }}</td>
+          <td class="auto-column">
+            <i
+              v-if="item.autoRequest"
+              class="auto-request-icon pi pi-cloud-download"
+              role="img"
+              :aria-label="AUTO_REQUEST_LABEL"
+              :title="AUTO_REQUEST_LABEL"
+            ></i>
+            <template v-else>—</template>
+          </td>
           <td class="actions-column">
             <div class="table-actions">
               <FavoriteButton
@@ -252,6 +287,14 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
             :busy="favorites.isBusy(item.id)"
             @click="favorites.toggle(item)"
           />
+
+          <i
+            v-if="item.autoRequest"
+            class="auto-request-badge pi pi-cloud-download"
+            role="img"
+            :aria-label="AUTO_REQUEST_LABEL"
+            :title="AUTO_REQUEST_LABEL"
+          ></i>
 
           <img
             v-if="item.imageUrl"
@@ -325,18 +368,7 @@ header .state {
 }
 
 .controls {
-  --directory-controls-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto auto auto;
-}
-
-.hide-empty-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.84rem;
-}
-
-.hide-empty-row label {
-  cursor: pointer;
+  --directory-controls-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
 }
 
 .empty-hidden {
@@ -385,6 +417,23 @@ header .state {
 .studio-link-stretch:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
+}
+
+/* Matches the star in the other corner. */
+.auto-request-badge {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.5rem;
+  z-index: 1;
+  width: 1.7rem;
+  height: 1.7rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--media-surface-glass-border);
+  border-radius: 999px;
+  background: var(--media-surface-glass-background);
+  color: var(--media-surface-text);
+  font-size: 0.95rem;
 }
 
 .studio-image {
@@ -447,6 +496,10 @@ header .state {
 
 .logo-column {
   width: 5.5rem;
+}
+
+.auto-column {
+  width: 5rem;
 }
 
 .table-logo {

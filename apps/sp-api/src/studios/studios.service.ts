@@ -3,6 +3,7 @@ import {
   StudioIndexService,
   type StudioIndexQuery,
 } from '../indexing/studio-index.service';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   CatalogProviderService,
   type ConfiguredCatalogProvider,
@@ -16,7 +17,7 @@ import { StudioSort } from './dto/studios-query.dto';
 
 interface StudioList {
   total: number;
-  studios: StudioFeedItemDto[];
+  studios: Omit<StudioFeedItemDto, 'autoRequest'>[];
 }
 
 @Injectable()
@@ -30,6 +31,7 @@ export class StudiosService {
     private readonly catalogProviderService: CatalogProviderService,
     private readonly stashdbAdapter: StashdbAdapter,
     private readonly studioIndexService: StudioIndexService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async getStudiosFeed(
@@ -41,6 +43,7 @@ export class StudiosService {
       direction?: StashdbSortDirection;
       favoritesOnly?: boolean;
       hideEmpty?: boolean;
+      autoRequestOnly?: boolean;
     },
   ): Promise<StudioFeedResponseDto> {
     const provider =
@@ -54,12 +57,19 @@ export class StudiosService {
       favoritesOnly: filters?.favoritesOnly === true,
     };
 
+    const autoRequestOnly = filters?.autoRequestOnly === true;
+    const autoRequestIds = await this.findAutoRequestIds(provider);
     const indexed = await this.studioIndexService.findStudios(provider, {
       ...query,
       hideEmpty: filters?.hideEmpty === true,
+      ...(autoRequestOnly ? { ids: [...autoRequestIds] } : {}),
     });
+    // The catalog cannot filter by a setting of Stasharr, so without the index nothing is found.
     const { total, studios }: StudioList =
-      indexed ?? (await this.loadLive(provider, query));
+      indexed ??
+      (autoRequestOnly
+        ? { total: 0, studios: [] }
+        : await this.loadLive(provider, query));
 
     return {
       total,
@@ -75,14 +85,25 @@ export class StudiosService {
         parentStudio: studio.parentStudio,
         childStudios: studio.childStudios,
         sceneCount: studio.sceneCount,
+        autoRequest: autoRequestIds.has(studio.id),
       })),
     };
+  }
+
+  private async findAutoRequestIds({
+    providerKey,
+  }: ConfiguredCatalogProvider): Promise<Set<string>> {
+    const settings = await this.prisma.studioAutoRequest.findMany({
+      where: { providerKey, enabled: true },
+      select: { studioId: true },
+    });
+    return new Set(settings.map(({ studioId }) => studioId));
   }
 
   /** The catalog has no scene counts in its list of studios. */
   private async loadLive(
     { baseUrl, apiKey }: ConfiguredCatalogProvider,
-    query: Omit<StudioIndexQuery, 'hideEmpty'>,
+    query: Omit<StudioIndexQuery, 'hideEmpty' | 'ids'>,
   ): Promise<StudioList> {
     const { total, studios } = await this.stashdbAdapter.getStudiosFeed({
       baseUrl,

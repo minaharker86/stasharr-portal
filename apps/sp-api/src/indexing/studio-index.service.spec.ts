@@ -5,7 +5,10 @@ import {
   type ConfiguredCatalogProvider,
 } from '../providers/catalog/catalog-provider.service';
 import { StashdbAdapter } from '../providers/stashdb/stashdb.adapter';
-import { StudioIndexService } from './studio-index.service';
+import {
+  StudioIndexService,
+  type StudioIndexQuery,
+} from './studio-index.service';
 import { SyncStateService } from './sync-state.service';
 
 const PROVIDER: ConfiguredCatalogProvider = {
@@ -192,7 +195,7 @@ describe('StudioIndexService', () => {
       expect(runWithLease).toHaveBeenCalledTimes(runs ? 1 : 0);
     });
 
-    const query = {
+    const query: StudioIndexQuery = {
       page: 2,
       perPage: 24,
       name: ' Foo ',
@@ -200,7 +203,8 @@ describe('StudioIndexService', () => {
       direction: 'DESC',
       favoritesOnly: true,
       hideEmpty: true,
-    } as const;
+      ids: ['studio-1'],
+    };
 
     it('has no studios for another account', async () => {
       syncState.findUnique.mockResolvedValue(finished(1));
@@ -225,6 +229,7 @@ describe('StudioIndexService', () => {
           sortName: { contains: 'foo' },
           isFavorite: true,
           sceneCount: { gt: 0 },
+          id: { in: ['studio-1'] },
         },
         orderBy: [
           { catalogUpdatedAt: { sort: 'desc', nulls: 'last' } },

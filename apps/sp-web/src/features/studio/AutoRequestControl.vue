@@ -6,6 +6,7 @@ import { getStudioAutoRequest, updateStudioAutoRequest } from '../../core/api/au
 import { AUTO_REQUEST_MAX_PER_DAY } from '../../core/api/auto-request.types';
 import { apiErrorMessage } from '../../core/api/http';
 import LoadError from '../../shared/feed/LoadError.vue';
+import { useStudioAutoRequestsStore } from '../../shared/studio-dialog/studio-auto-requests.store';
 import { useResource } from '../../shared/use-resource';
 
 /** Requests the new scenes of a studio automatically. Every change is saved right away. */
@@ -15,6 +16,8 @@ const { data, error, reload } = useResource(
   (signal) => getStudioAutoRequest(studioId, signal),
   'Failed to load the automatic requests of this studio.',
 );
+
+const reported = useStudioAutoRequestsStore();
 
 const enabled = ref(false);
 /** Vue turns the text of a number field into a number, or an empty string. */
@@ -61,6 +64,7 @@ async function save(): Promise<void> {
         // Turning it off must also work while the field is not valid.
         maxPerDay: validMax.value ?? data.value!.maxPerDay,
       });
+      reported.report(studioId, data.value.enabled);
     } catch (failure) {
       if (!changed) {
         saveError.value = apiErrorMessage(failure, 'Failed to save the automatic requests.');
