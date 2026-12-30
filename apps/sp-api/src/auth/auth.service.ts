@@ -91,9 +91,12 @@ export class AuthService {
     response: Response,
   ): Promise<AuthStatusResponse> {
     const normalizedUsername = normalizeUsername(dto.username);
-    const ipAddress = this.getRequestIp(request);
+    const attemptKeys = this.loginAttemptKeys(
+      this.getRequestIp(request),
+      normalizedUsername,
+    );
 
-    this.assertLoginAllowed(ipAddress, normalizedUsername);
+    this.loginAttemptService.begin(attemptKeys);
 
     const adminUser = await this.prisma.adminUser.findUnique({
       where: {
@@ -103,10 +106,10 @@ export class AuthService {
 
     if (!adminUser) {
       if ((await this.prisma.adminUser.count()) === 0) {
+        this.loginAttemptService.clear(attemptKeys);
         throw new ConflictException('Bootstrap is required before logging in.');
       }
 
-      this.recordLoginFailure(ipAddress, normalizedUsername);
       throw new UnauthorizedException('Invalid username or password.');
     }
 
@@ -115,11 +118,10 @@ export class AuthService {
       dto.password,
     );
     if (!passwordMatches) {
-      this.recordLoginFailure(ipAddress, normalizedUsername);
       throw new UnauthorizedException('Invalid username or password.');
     }
 
-    this.clearLoginFailures(ipAddress, normalizedUsername);
+    this.loginAttemptService.clear(attemptKeys);
     const sessionId = await this.startSession(
       adminUser.id,
       adminUser.sessionVersion,
@@ -451,49 +453,15 @@ export class AuthService {
     this.sessionCookieService.setSessionCookie(response, session.id, expiresAt);
   }
 
-  private assertLoginAllowed(
+  private loginAttemptKeys(
     ipAddress: string,
     normalizedUsername: string,
-  ): void {
-    this.loginAttemptService.assertAllowed(this.loginAttemptIpKey(ipAddress));
-    this.loginAttemptService.assertAllowed(
-      this.loginAttemptUsernameKey(ipAddress, normalizedUsername),
-    );
-  }
-
-  private recordLoginFailure(
-    ipAddress: string,
-    normalizedUsername: string,
-  ): void {
-    this.loginAttemptService.recordFailure(this.loginAttemptIpKey(ipAddress));
-    this.loginAttemptService.recordFailure(
-      this.loginAttemptUsernameKey(ipAddress, normalizedUsername),
-    );
-  }
-
-  private clearLoginFailures(
-    ipAddress: string,
-    normalizedUsername: string,
-  ): void {
-    this.loginAttemptService.clear(this.loginAttemptIpKey(ipAddress));
-    this.loginAttemptService.clear(
-      this.loginAttemptUsernameKey(ipAddress, normalizedUsername),
-    );
-  }
-
-  private loginAttemptIpKey(ipAddress: string): string {
-    return `ip:${ipAddress}`;
-  }
-
-  private loginAttemptUsernameKey(
-    ipAddress: string,
-    normalizedUsername: string,
-  ): string {
-    return `login:${ipAddress}:${normalizedUsername}`;
+  ): string[] {
+    return [`ip:${ipAddress}`, `login:${ipAddress}:${normalizedUsername}`];
   }
 
   private getRequestIp(request: Request): string {
-    // Express applies trust-proxy rules to request.ip when configured.
+    // Behind a reverse proxy, TRUST_PROXY makes this the address of the visitor.
     return request.ip || request.socket.remoteAddress || 'unknown';
   }
 
