@@ -13,7 +13,7 @@ Stasharr is a self-hosted console that discovers scenes from a supported catalog
 
 ## New In This Fork
 
-I decided to fork the original stasharr-portal repo becuase it looked like development had stopped and there were several usability improvements that I felt could be made.
+I decided to fork the original stasharr-portal repo because it looked like development had stopped and there were several usability improvements that I felt could be made.
 
 Added since upstream `0.2.0`:
 
