@@ -18,25 +18,21 @@ import { useHomeRails } from './use-home-rails';
 
 const setup = useSetupStore();
 const runtimeHealth = useRuntimeHealthStore();
-const { rails, contents, loading, error, reload, show, markRequested } = useHomeRails();
+const { rails, ready, contents, error, reload, show, markRequested } = useHomeRails();
 
 const editorOpen = ref(false);
 const requestedScene = shallowRef<SceneRequestContext | null>(null);
 
 const enabledRails = computed(() => rails.value.filter((rail) => rail.enabled));
 const customRailCount = computed(() => rails.value.filter(({ kind }) => kind === 'CUSTOM').length);
-const loadedRails = computed(() =>
-  enabledRails.value.flatMap((rail) => {
-    const content = contents.value?.[rail.id];
-    return content ? [{ rail, content }] : [];
-  }),
-);
-/** Rails without scenes are left out, unless they failed. */
+/** Rails without scenes are left out, unless they failed or are still loading. */
 const shownRails = computed(() =>
-  loadedRails.value.filter(({ content }) => content.items.length > 0 || content.error),
+  enabledRails.value
+    .map((rail) => ({ rail, content: contents.value[rail.id] }))
+    .filter(({ content }) => !content || content.items.length > 0 || content.error),
 );
 const sceneCount = computed(() =>
-  loadedRails.value.reduce((count, { content }) => count + content.items.length, 0),
+  shownRails.value.reduce((count, { content }) => count + (content?.items.length ?? 0), 0),
 );
 
 const alert = computed(() => buildReadinessPageAlert('home', setup.status, runtimeHealth.status));
@@ -64,7 +60,7 @@ function closeEditor(savedRails: HomeRailConfig[]): void {
               <button
                 type="button"
                 class="hero-link secondary"
-                :disabled="!contents"
+                :disabled="!ready"
                 :aria-expanded="editorOpen"
                 @click="editorOpen = true"
               >
@@ -112,12 +108,7 @@ function closeEditor(savedRails: HomeRailConfig[]): void {
       </section>
 
       <LoadError v-if="error" :message="error" @retry="reload" />
-      <div
-        v-else-if="!contents"
-        class="home-state app-state-block"
-        role="status"
-        aria-live="polite"
-      >
+      <div v-else-if="!ready" class="home-state app-state-block" role="status" aria-live="polite">
         <ProgressSpinner
           class="app-blocking-spinner"
           stroke-width="4"
@@ -126,7 +117,7 @@ function closeEditor(savedRails: HomeRailConfig[]): void {
         <p>Loading your Home rails...</p>
       </div>
 
-      <template v-if="contents">
+      <template v-if="ready">
         <RailEditor
           v-if="editorOpen"
           :rails="rails"
@@ -144,7 +135,7 @@ function closeEditor(savedRails: HomeRailConfig[]): void {
             @request="requestedScene = $event"
           />
         </div>
-        <template v-else-if="!loading && !error">
+        <template v-else-if="!error">
           <section v-if="enabledRails.length === 0" class="home-state app-state-block">
             <h2>No Home rails are enabled</h2>
             <p>

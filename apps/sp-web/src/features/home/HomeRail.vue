@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProgressSpinner from 'primevue/progressspinner';
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { isSceneStatusRequestable, type SceneRequestContext } from '../../core/api/discover.types';
@@ -8,8 +9,8 @@ import SceneCard from '../../shared/scene-card/SceneCard.vue';
 import { describeRail, kindLabel, seeAllLink } from './home-rails';
 import type { RailContent } from './use-home-rails';
 
-/** A row of scenes that scrolls sideways. */
-const { rail } = defineProps<{ rail: HomeRailConfig; content: RailContent }>();
+/** A row of scenes that scrolls sideways. It has no content while it loads. */
+const { rail } = defineProps<{ rail: HomeRailConfig; content?: RailContent }>();
 const emit = defineEmits<{ request: [scene: SceneRequestContext] }>();
 
 const route = useRoute();
@@ -40,7 +41,7 @@ function scroll(direction: 1 | -1): void {
         </div>
       </div>
 
-      <div v-if="content.items.length > 0" class="rail-actions app-action-row">
+      <div v-if="content?.items.length" class="rail-actions app-action-row">
         <RouterLink class="see-all-link" :to="seeAll">See all</RouterLink>
         <button
           type="button"
@@ -61,10 +62,18 @@ function scroll(direction: 1 | -1): void {
       </div>
     </header>
 
-    <div v-if="content.error" class="rail-state">
+    <div v-if="!content" class="rail-state is-loading" role="status">
+      <ProgressSpinner
+        class="app-blocking-spinner"
+        stroke-width="4"
+        :style="{ width: '2.15rem', height: '2.15rem' }"
+      />
+      <p>Loading {{ rail.title }}...</p>
+    </div>
+    <div v-if="content?.error" class="rail-state">
       <p>{{ content.error }}</p>
     </div>
-    <div v-if="content.items.length > 0" ref="viewport" class="rail-viewport">
+    <div v-if="content?.items.length" ref="viewport" class="rail-viewport">
       <div class="rail-track">
         <SceneCard
           v-for="item in content.items"
@@ -164,6 +173,15 @@ p {
   border: 1px solid var(--surface-panel-muted-border);
   background: var(--surface-panel-muted-background);
   padding: 0.85rem 0.9rem;
+}
+
+/* About as tall as a row of cards, so the page does not jump when they arrive. */
+.rail-state.is-loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  min-height: 13rem;
 }
 
 @media (max-width: 720px) {

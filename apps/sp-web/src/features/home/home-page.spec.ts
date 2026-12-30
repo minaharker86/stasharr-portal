@@ -169,6 +169,23 @@ describe('home page', () => {
     expect(wrapper.findAll('.rail-card')).toHaveLength(1);
   });
 
+  it('shows each rail as soon as it arrives', async () => {
+    let finish!: (feed: unknown) => void;
+    const slow = new Promise((resolve) => (finish = resolve));
+    const { wrapper, titles, press } = await open({ [SCENES]: () => slow });
+
+    expect(titles()).toEqual(['Discovery Rail', 'Library Rail']);
+    const [discovery, library] = wrapper.findAll('.rail-section');
+    expect(discovery!.get('[role="status"]').text()).toBe('Loading Discovery Rail...');
+    expect(library!.text()).toContain('Library Scene');
+    await press('Customize Home');
+    expect(wrapper.find('.editor-shell').exists()).toBe(true);
+
+    finish(buildScenesFeed([]));
+    await settle();
+    expect(titles()).toEqual(['Library Rail']);
+  });
+
   it('guides someone whose rails are empty', async () => {
     const { wrapper } = await open({
       [SCENES]: buildScenesFeed([]),
