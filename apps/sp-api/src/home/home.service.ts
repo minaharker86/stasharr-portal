@@ -144,6 +144,8 @@ const DEFAULT_HOME_RAILS: Array<{
 export class HomeService {
   private readonly logger = new Logger(HomeService.name);
 
+  private railsReady: Promise<void> | null = null;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly libraryService: LibraryService,
@@ -304,7 +306,16 @@ export class HomeService {
     }));
   }
 
-  private async ensureUserFacingRailsReady(): Promise<void> {
+  /** Once per start is enough, because only an update of the app changes the default rails. */
+  private ensureUserFacingRailsReady(): Promise<void> {
+    this.railsReady ??= this.prepareRails().catch((error: unknown) => {
+      this.railsReady = null;
+      throw error;
+    });
+    return this.railsReady;
+  }
+
+  private async prepareRails(): Promise<void> {
     await this.ensureDefaultRails();
     await this.disableLegacyHybridRails();
   }

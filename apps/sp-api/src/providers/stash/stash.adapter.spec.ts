@@ -883,140 +883,50 @@ describe('StashAdapter', () => {
     });
   });
 
-  it('opens a protected scene screenshot with the configured ApiKey header', async () => {
-    fetchMock
-      .mockResolvedValueOnce({
-        ok: true,
-        json: () =>
-          Promise.resolve({
-            data: {
-              findScene: {
-                id: '411',
-                paths: {
-                  screenshot: 'http://stash.local/images/411.jpg',
-                },
-              },
-            },
-          }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        headers: new Headers({
-          'content-type': 'image/jpeg',
-          'cache-control': 'public, max-age=300',
-          'content-length': '12',
-        }),
-        arrayBuffer: () => Promise.resolve(new Uint8Array([1, 2, 3]).buffer),
-      } as Response);
-
-    const result = await adapter.openSceneScreenshot('411', {
-      baseUrl: 'http://stash.local',
-      apiKey: 'secret',
-    });
-
-    expect(result).toMatchObject({
-      contentType: 'image/jpeg',
-      cacheControl: 'public, max-age=300',
-      contentLength: '3',
-    });
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
-      'http://stash.local/images/411.jpg',
-      expect.objectContaining({
-        headers: { ApiKey: 'secret' },
-        signal: expect.any(AbortSignal),
-      }),
-    );
-  });
-
-  it('opens a protected studio logo and rejects cross-origin asset urls', async () => {
-    fetchMock
-      .mockResolvedValueOnce({
-        ok: true,
-        json: () =>
-          Promise.resolve({
-            data: {
-              findStudio: {
-                id: 'studio-1',
-                image_path: 'http://stash.local/studios/archive.jpg',
-              },
-            },
-          }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-type': 'image/png' }),
-        arrayBuffer: () => Promise.resolve(new Uint8Array([4, 5, 6]).buffer),
-      } as Response);
-
-    await expect(
-      adapter.openStudioLogo('studio-1', {
-        baseUrl: 'http://stash.local/base',
-        apiKey: null,
-      }),
-    ).resolves.toMatchObject({
-      contentType: 'image/png',
-    });
-
-    fetchMock.mockClear();
+  it.each([
+    ['http://stash.local', 'http://stash.local/scene/411/screenshot'],
+    [
+      'http://stash.local/base/',
+      'http://stash.local/base/scene/411/screenshot',
+    ],
+    [
+      'http://stash.local/base/graphql',
+      'http://stash.local/base/scene/411/screenshot',
+    ],
+  ])('opens the screenshot of a scene from %s', async (baseUrl, url) => {
     fetchMock.mockResolvedValue({
       ok: true,
-      json: () =>
-        Promise.resolve({
-          data: {
-            findStudio: {
-              id: 'studio-1',
-              image_path: 'http://evil.example/logo.png',
-            },
-          },
-        }),
+      status: 200,
+      headers: new Headers({ 'content-type': 'image/jpeg' }),
+      arrayBuffer: () => Promise.resolve(new Uint8Array([1, 2, 3]).buffer),
     } as Response);
 
     await expect(
-      adapter.openStudioLogo('studio-1', {
-        baseUrl: 'http://stash.local',
-        apiKey: 'secret',
-      }),
-    ).rejects.toBeInstanceOf(BadGatewayException);
+      adapter.openSceneScreenshot('411', { baseUrl, apiKey: 'secret' }),
+    ).resolves.toMatchObject({
+      contentType: 'image/jpeg',
+      contentLength: '3',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      url,
+      expect.objectContaining({ headers: { ApiKey: 'secret' } }),
+    );
   });
 
-  it('returns null for missing protected assets or invalid ids', async () => {
-    fetchMock
-      .mockResolvedValueOnce({
-        ok: true,
-        json: () =>
-          Promise.resolve({
-            data: {
-              findScene: {
-                id: '411',
-                paths: {
-                  screenshot: 'http://stash.local/images/411.jpg',
-                },
-              },
-            },
-          }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 404,
-        headers: new Headers(),
-        body: null,
-      } as Response);
+  it('returns null for a missing studio logo and for an invalid id', async () => {
+    const config = { baseUrl: 'http://stash.local' };
+    fetchMock.mockResolvedValue({ ok: false, status: 404 } as Response);
 
-    await expect(
-      adapter.openSceneScreenshot('411', {
-        baseUrl: 'http://stash.local',
-      }),
-    ).resolves.toBeNull();
+    await expect(adapter.openStudioLogo('7', config)).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://stash.local/studio/7/image',
+      expect.anything(),
+    );
 
     fetchMock.mockClear();
-
     await expect(
-      adapter.openStudioLogo('../bad-id', {
-        baseUrl: 'http://stash.local',
-      }),
+      adapter.openStudioLogo('../bad-id', config),
     ).resolves.toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });

@@ -154,7 +154,6 @@ export interface StashProtectedAssetResponse {
   body: Buffer;
   contentType: string | null;
   contentLength: string | null;
-  cacheControl: string | null;
 }
 
 interface StashLocalSceneRecord {
@@ -194,18 +193,6 @@ interface StashLocalSceneRecord {
   }>;
 }
 
-interface StashSceneAssetRecord {
-  id?: unknown;
-  paths?: {
-    screenshot?: unknown;
-  } | null;
-}
-
-interface StashStudioAssetRecord {
-  id?: unknown;
-  image_path?: unknown;
-}
-
 interface StashTagRecord {
   id?: unknown;
   name?: unknown;
@@ -230,8 +217,6 @@ interface StashGraphqlResponse {
       count?: unknown;
       scenes?: StashLocalSceneRecord[];
     };
-    findScene?: StashSceneAssetRecord | null;
-    findStudio?: StashStudioAssetRecord | null;
     findTags?: {
       tags?: StashTagRecord[];
     };
@@ -589,66 +574,37 @@ export class StashAdapter {
     return this.toStudioOptions(payload.data?.findStudios?.studios ?? []);
   }
 
-  async openSceneScreenshot(
+  openSceneScreenshot(
     sceneId: string,
     config: StashAdapterBaseConfig,
   ): Promise<StashProtectedAssetResponse | null> {
-    const normalizedSceneId = this.normalizeEntityId(sceneId);
-    if (!normalizedSceneId) {
-      return null;
-    }
-
-    const query = `
-      query FindScene($id: ID!) {
-        findScene(id: $id) {
-          id
-          paths {
-            screenshot
-          }
-        }
-      }
-    `;
-
-    const payload = await this.executeQuery(config, query, {
-      id: normalizedSceneId,
-    });
-    const screenshotUrl = this.parseAssetUrl(
-      payload.data?.findScene?.paths?.screenshot,
-    );
-    if (!screenshotUrl) {
-      return null;
-    }
-
-    return this.fetchProtectedAsset(config, screenshotUrl);
+    return this.openImage(config, 'scene', sceneId, 'screenshot');
   }
 
-  async openStudioLogo(
+  openStudioLogo(
     studioId: string,
     config: StashAdapterBaseConfig,
   ): Promise<StashProtectedAssetResponse | null> {
-    const normalizedStudioId = this.normalizeEntityId(studioId);
-    if (!normalizedStudioId) {
+    return this.openImage(config, 'studio', studioId, 'image');
+  }
+
+  /** Stash has a fixed address for each image, so there is no need to ask for it first. */
+  private async openImage(
+    config: StashAdapterBaseConfig,
+    type: 'scene' | 'studio',
+    id: string,
+    image: 'screenshot' | 'image',
+  ): Promise<StashProtectedAssetResponse | null> {
+    const normalizedId = this.normalizeEntityId(id);
+    if (!normalizedId) {
       return null;
     }
 
-    const query = `
-      query FindStudio($id: ID!) {
-        findStudio(id: $id) {
-          id
-          image_path
-        }
-      }
-    `;
-
-    const payload = await this.executeQuery(config, query, {
-      id: normalizedStudioId,
-    });
-    const imageUrl = this.parseAssetUrl(payload.data?.findStudio?.image_path);
-    if (!imageUrl) {
-      return null;
-    }
-
-    return this.fetchProtectedAsset(config, imageUrl);
+    const url = new URL(config.baseUrl);
+    const basePath = url.pathname.replace(/\/+$/, '').replace(/\/graphql$/, '');
+    url.pathname = `${basePath}/${type}/${normalizedId}/${image}`;
+    url.search = '';
+    return this.fetchProtectedAsset(config, url.toString());
   }
 
   private pickBestResolution(
@@ -695,7 +651,6 @@ export class StashAdapter {
     config: StashAdapterBaseConfig,
     assetUrl: string,
   ): Promise<StashProtectedAssetResponse | null> {
-    const resolvedUrl = this.resolveProtectedAssetUrl(config.baseUrl, assetUrl);
     const headers: Record<string, string> = {};
     if (config.apiKey?.trim()) {
       headers.ApiKey = config.apiKey.trim();
@@ -703,7 +658,7 @@ export class StashAdapter {
 
     let response: Response;
     try {
-      response = await fetchWithTimeout(resolvedUrl, { headers });
+      response = await fetchWithTimeout(assetUrl, { headers });
     } catch (error) {
       await this.reportRuntimeFailure(error);
       throw new BadGatewayException('Failed to reach Stash provider endpoint.');
@@ -730,7 +685,6 @@ export class StashAdapter {
       body: buffer,
       contentType: response.headers.get('content-type'),
       contentLength: String(buffer.byteLength),
-      cacheControl: response.headers.get('cache-control'),
     };
   }
 
@@ -1177,19 +1131,6 @@ export class StashAdapter {
 
     const parsed = new Date(value);
     return Number.isNaN(parsed.getTime()) ? null : parsed;
-  }
-
-  private resolveProtectedAssetUrl(baseUrl: string, assetUrl: string): string {
-    const base = new URL(baseUrl);
-    const candidate = new URL(assetUrl, base);
-
-    if (candidate.origin !== base.origin) {
-      throw new BadGatewayException(
-        'Stash provider returned an unexpected media URL.',
-      );
-    }
-
-    return candidate.toString();
   }
 
   private resolveFeedSort(sort: StashSceneFeedSort): string {
