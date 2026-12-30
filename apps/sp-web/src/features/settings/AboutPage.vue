@@ -112,7 +112,7 @@ p {
 
 .info-card {
   border: 1px solid var(--surface-panel-border);
-  border-radius: 18px;
+  border-radius: var(--radius-panel);
   padding: 1rem;
   background: var(--surface-panel-background);
   box-shadow: var(--surface-panel-shadow);

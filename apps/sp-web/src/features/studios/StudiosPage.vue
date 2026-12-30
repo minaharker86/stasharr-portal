@@ -195,7 +195,7 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
 <template>
   <main class="studios-page">
     <header>
-      <h1>Studios</h1>
+      <h1 class="app-page-title">Studios</h1>
       <p>Studio feed from the catalog provider configured for this instance.</p>
       <p v-if="(!loading || items.length > 0) && !error" class="state">
         Total studios: {{ total }}
@@ -375,6 +375,8 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
 </template>
 
 <style scoped lang="scss">
+@use '../../shared/seerr' as seerr;
+
 .studios-page {
   color: var(--text-primary);
   max-width: min(1540px, 96vw);
@@ -409,11 +411,9 @@ header .state {
 }
 
 .studio-card {
+  @include seerr.media-card;
   position: relative;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
   overflow: hidden;
-  background: var(--surface-2);
   display: grid;
 }
 
@@ -421,7 +421,7 @@ header .state {
   position: absolute;
   inset: 0;
   z-index: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
 }
 
 .studio-link-stretch:focus-visible {
@@ -443,7 +443,7 @@ header .state {
   place-items: center;
   font-size: 1.6rem;
   font-weight: 700;
-  color: #324455;
+  color: var(--text-muted);
 }
 
 .studio-meta {
@@ -477,9 +477,10 @@ header .state {
   border: 1px solid var(--chip-border);
   background: var(--chip-bg);
   border-radius: 999px;
-  padding: 0.14rem 0.5rem;
+  padding: 0 0.5rem;
   font-size: 0.72rem;
   color: var(--chip-text);
+  line-height: 1.25rem;
 }
 
 .is-loading {
@@ -494,8 +495,8 @@ header .state {
   --p-togglebutton-hover-color: var(--text-primary);
   --p-togglebutton-checked-background: var(--surface-elevated);
   --p-togglebutton-checked-border-color: var(--border-strong);
-  --p-togglebutton-checked-color: var(--button-text);
-  --p-togglebutton-content-checked-background: var(--button-bg);
+  --p-togglebutton-checked-color: var(--button-primary-text);
+  --p-togglebutton-content-checked-background: var(--button-primary-bg);
 }
 
 .display-toggle :deep(.p-togglebutton) {
@@ -506,7 +507,7 @@ header .state {
 .studio-table {
   margin-top: 0.9rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
   overflow-x: auto;
 }
 
@@ -517,22 +518,26 @@ table {
 
 th,
 td {
-  padding: 0.375rem 0.5rem;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border-subtle);
   text-align: left;
 }
 
 th {
-  background: var(--surface-1);
+  background: var(--table-head-background);
   font-weight: 600;
+  color: var(--table-head-text);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 tbody tr {
-  background: var(--surface-2);
+  background: var(--surface-1);
 }
 
 tbody tr:hover {
-  background: var(--surface-raised);
+  background: var(--surface-2);
 }
 
 .logo-column {
@@ -587,21 +592,14 @@ tbody tr:hover {
 }
 
 .table-action {
+  @include seerr.button;
   width: 2rem;
   height: 2rem;
-  display: grid;
-  place-items: center;
   padding: 0;
-  border: 1px solid var(--border-subtle);
-  border-radius: 7px;
-  background: var(--surface-elevated);
-  color: var(--text-primary);
-  text-decoration: none;
-  cursor: pointer;
 }
 
 .table-action.is-favorite {
-  color: #d99a00;
+  color: var(--warning-color);
 }
 
 .table-action:disabled {
@@ -622,8 +620,8 @@ tbody tr:hover {
   --p-paginator-nav-button-color: var(--text-muted);
   --p-paginator-nav-button-hover-background: var(--surface-raised);
   --p-paginator-nav-button-hover-color: var(--text-primary);
-  --p-paginator-nav-button-selected-background: var(--button-bg);
-  --p-paginator-nav-button-selected-color: var(--button-text);
+  --p-paginator-nav-button-selected-background: var(--button-primary-bg);
+  --p-paginator-nav-button-selected-color: var(--button-primary-text);
   --p-paginator-current-page-report-color: var(--text-muted);
   margin-top: 0.9rem;
 }

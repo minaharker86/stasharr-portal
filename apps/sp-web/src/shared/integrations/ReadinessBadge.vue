@@ -13,13 +13,14 @@ defineProps<{ state: ReadinessState }>();
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  padding: 0.3rem 0.65rem;
-  font-size: 0.82rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
   font-weight: 600;
   border: 1px solid var(--border-strong);
   background: var(--surface-elevated);
   color: var(--text-primary);
   white-space: nowrap;
+  line-height: 1.25rem;
 }
 
 .READY {

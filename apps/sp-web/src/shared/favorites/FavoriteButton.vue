@@ -37,10 +37,10 @@ const label = computed(() => `${isFavorite ? 'Unfavorite' : 'Favorite'} ${subjec
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid rgb(188 213 238 / 52%);
+  border: 1px solid var(--media-surface-glass-border);
   border-radius: 999px;
-  background: rgb(13 27 41 / 70%);
-  color: rgb(255 255 255 / 85%);
+  background: var(--media-surface-glass-background);
+  color: var(--media-surface-text);
   cursor: pointer;
 }
 
@@ -49,7 +49,7 @@ const label = computed(() => `${isFavorite ? 'Unfavorite' : 'Favorite'} ${subjec
 }
 
 .favorite-star.is-favorite {
-  color: #ffcf4a;
+  color: var(--media-gold);
 }
 
 button:focus-visible {

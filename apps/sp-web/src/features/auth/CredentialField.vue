@@ -41,6 +41,6 @@ const value = defineModel<string>({ required: true });
 }
 
 .field-hint {
-  color: var(--text-color-secondary);
+  color: var(--text-muted);
 }
 </style>

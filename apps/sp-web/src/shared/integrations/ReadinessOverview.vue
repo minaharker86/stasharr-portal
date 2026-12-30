@@ -39,7 +39,7 @@ const readyCount = computed(() => items.filter(({ ready }) => ready).length);
 <style scoped lang="scss">
 .readiness-overview {
   border: 1px solid var(--surface-panel-border);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   padding: 1rem;
   background: var(--surface-panel-background);
   box-shadow: var(--surface-panel-shadow);
@@ -74,11 +74,12 @@ p {
 .progress-pill {
   border-radius: 999px;
   border: 1px solid var(--border-strong);
-  padding: 0.45rem 0.75rem;
+  padding: 0.2rem 0.6rem;
   background: var(--surface-elevated);
   color: var(--text-primary);
-  font-size: 0.92rem;
+  font-size: 0.75rem;
   white-space: nowrap;
+  font-weight: 600;
 }
 
 .progress-pill.is-complete {
@@ -94,7 +95,7 @@ p {
 }
 
 .checklist-item {
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-strong);
   padding: 0.85rem;
   background: var(--surface-elevated);

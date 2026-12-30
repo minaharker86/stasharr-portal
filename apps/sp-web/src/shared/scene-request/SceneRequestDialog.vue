@@ -308,6 +308,8 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+@use '../seerr' as seerr;
+
 .request-dialog-host {
   display: contents;
 }
@@ -320,7 +322,7 @@ async function submit(): Promise<void> {
 }
 
 .request-dialog-host :deep(.request-dialog) {
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   overflow: hidden;
   border: 1px solid var(--media-dialog-border);
   box-shadow: var(--media-dialog-shadow);
@@ -368,13 +370,15 @@ async function submit(): Promise<void> {
   gap: 0.85rem;
   padding: 0.95rem 1rem 0.8rem;
   border-bottom: 1px solid var(--media-dialog-border);
-  background: var(--media-dialog-header-background);
 }
 
 .request-modal-header h2 {
   margin: 0;
-  font-size: clamp(1.05rem, 2.2vw, 1.28rem);
-  color: var(--media-dialog-heading-text);
+  font-size: 1.5rem;
+  color: transparent;
+  width: fit-content;
+  background: var(--media-dialog-heading-gradient);
+  background-clip: text;
 }
 
 .request-modal-header p {
@@ -396,8 +400,9 @@ async function submit(): Promise<void> {
 .field {
   display: grid;
   gap: 0.35rem;
-  font-size: 0.85rem;
-  color: var(--media-surface-text);
+  font-size: 0.875rem;
+  color: var(--gray-400);
+  font-weight: 700;
 }
 
 .checks {
@@ -423,7 +428,7 @@ async function submit(): Promise<void> {
 .request-modal-body :deep(.p-select),
 .request-modal-body :deep(.p-multiselect) {
   width: 100%;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   border-color: var(--media-dialog-field-border);
   background: var(--media-dialog-field-background);
   color: var(--media-dialog-field-text);
@@ -454,9 +459,9 @@ async function submit(): Promise<void> {
 }
 
 .request-modal-body :deep(.p-multiselect-chip) {
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
-  color: var(--chip-text);
+  background: var(--gray-800);
+  border: 1px solid var(--gray-500);
+  color: #ffffff;
 }
 
 .request-modal-body :deep(.app-inline-message) {
@@ -466,22 +471,28 @@ async function submit(): Promise<void> {
 }
 
 .request-modal-body :deep(.p-toggleswitch.p-toggleswitch-checked .p-toggleswitch-slider) {
-  background: color-mix(in srgb, var(--focus-ring) 80%, var(--media-action-background));
+  background: var(--indigo-500);
 }
 
 .request-modal-body :deep(.p-toggleswitch .p-toggleswitch-slider) {
-  background: color-mix(in srgb, var(--surface-raised) 85%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border-strong) 70%, transparent);
+  background: var(--gray-600);
+  border: 1px solid var(--gray-500);
 }
 
 .request-dialog-host :deep(.close-modal.p-button) {
-  font-size: 0.78rem;
-  padding: 0.34rem 0.62rem;
+  @include seerr.button;
+  @include seerr.small;
+  border-color: var(--gray-600);
+  background: rgb(31 41 55 / 80%);
+  color: var(--gray-200);
+
+  &:hover:not(:disabled) {
+    background: var(--gray-700);
+  }
 }
 
 .request-actions :deep(.p-button) {
   width: fit-content;
-  border-radius: 6px;
 }
 
 .request-actions :deep(.secondary.p-button) {

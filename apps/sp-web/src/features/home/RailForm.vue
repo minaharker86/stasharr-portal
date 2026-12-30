@@ -152,8 +152,8 @@ async function submit(): Promise<void> {
         <h3>{{ rail ? 'Update custom Home scene rail' : 'Create a custom Home scene rail' }}</h3>
       </div>
       <div class="app-action-row">
-        <button type="button" class="state-button secondary" @click="emit('cancel')">Cancel</button>
-        <button type="submit" class="state-button" :disabled="saving">
+        <button type="button" class="state-button" @click="emit('cancel')">Cancel</button>
+        <button type="submit" class="state-button primary" :disabled="saving">
           {{ saving ? 'Saving...' : rail ? 'Update Rail' : 'Create Rail' }}
         </button>
       </div>
@@ -353,6 +353,7 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+@use '../../shared/seerr';
 @use './home-styles' as home;
 
 h3,
@@ -364,13 +365,8 @@ p {
   margin-top: 0.35rem;
   --app-section-gap: 0.9rem;
   --app-section-padding: 1rem;
-  --app-section-radius: 16px;
-  --app-section-border: 1px solid var(--surface-panel-hero-border);
-  --app-section-bg: var(--surface-panel-hero-background);
-  --app-control-height: 3rem;
-  --app-control-radius: 12px;
-  --app-control-border: color-mix(in srgb, var(--border-strong) 76%, transparent);
-  --app-control-bg: color-mix(in srgb, var(--surface-elevated) 92%, var(--surface-1));
+  --app-section-border: 1px solid var(--surface-panel-muted-border);
+  --app-section-bg: var(--surface-panel-muted-background);
 }
 
 .eyebrow {
@@ -378,16 +374,11 @@ p {
 }
 
 .state-button {
-  @include home.pill-button;
+  @include home.button;
 }
 
-.state-button.secondary {
-  background: var(--surface-hero-button-secondary-background);
-}
-
-.state-button:disabled {
-  opacity: 0.55;
-  cursor: default;
+.state-button.primary {
+  @include seerr.primary;
 }
 
 .editor-note {
@@ -408,18 +399,6 @@ p {
 
 .rail-form-shell .app-control-field {
   gap: 0.45rem;
-}
-
-.rail-form-shell .app-control-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--focus-ring) 72%, var(--text-primary));
-}
-
-.rail-form-shell .app-control-input {
-  padding: 0.72rem 0.8rem;
 }
 
 .checkbox-field {

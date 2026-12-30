@@ -14,11 +14,10 @@ import SceneCard from './SceneCard.vue';
 type CatalogScene = DiscoverItem & { requestable?: boolean };
 
 /** Scenes from the catalog that can be requested. The `feed` must stay the same object. */
-const { feed, tone = 'media' } = defineProps<{
+const { feed } = defineProps<{
   feed: Omit<FeedState, 'items'> & { items: ShallowRef<CatalogScene[]> };
   loadingText: string;
   loadingMoreText: string;
-  tone?: 'media' | 'surface';
 }>();
 const { items } = feed;
 
@@ -42,7 +41,6 @@ function markRequested(sceneId: string): void {
         :key="item.id"
         :item="item"
         :requestable="item.requestable !== false && isSceneStatusRequestable(item.status)"
-        :tone="tone"
         :link="{ to: { path: `/scene/${item.id}`, query: { returnTo: route.fullPath } } }"
         studio-filter-page="scenes"
         @request="requestedScene = $event"

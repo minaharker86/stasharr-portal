@@ -86,47 +86,33 @@ const hasStudio = computed(() => Boolean(item.studioImageUrl || item.studio));
 </template>
 
 <style scoped lang="scss">
+@use '../seerr' as seerr;
+
 .scene-card-shell {
   display: block;
-  --scene-card-card-radius: 8px;
+  --scene-card-card-radius: var(--radius-card);
   --scene-card-card-border: 0;
   --scene-card-card-background: transparent;
   --scene-card-card-shadow: none;
   --scene-card-card-overflow: visible;
-  --scene-card-media-radius: 7px;
-  --scene-card-media-shadow: none;
   --scene-card-top-padding: 0.55rem;
   --scene-card-top-gap: 0.5rem;
-  --scene-card-text-badge-max-width: min(5.8rem, 37%);
+  --scene-card-text-badge-max-width: 9rem;
   --scene-card-text-badge-min-width: 1.75rem;
-  --scene-card-text-badge-height: 1.15rem;
-  --scene-card-text-badge-padding: 0.1rem 0.3rem;
-  --scene-card-text-badge-radius: 0.55rem;
-  --scene-card-text-badge-font-size: 0.56rem;
+  --scene-card-text-badge-height: 1.25rem;
+  --scene-card-text-badge-padding: 0 0.5rem;
+  --scene-card-text-badge-radius: 999px;
+  --scene-card-text-badge-font-size: 0.68rem;
   --scene-card-text-badge-font-weight: 600;
   --scene-card-logo-min-width: 1.75rem;
-  --scene-card-logo-height: 1.15rem;
+  --scene-card-logo-height: 1.25rem;
   --scene-card-logo-padding: 0.12rem 0.28rem;
-  --scene-card-logo-radius: 0.55rem;
-  --scene-card-placeholder-background:
-    linear-gradient(
-      130deg,
-      color-mix(in srgb, var(--surface-2) 88%, var(--surface-1)),
-      color-mix(in srgb, var(--surface-2) 78%, var(--surface-raised))
-    ),
-    radial-gradient(
-      circle at 18% 25%,
-      color-mix(in srgb, var(--surface-1) 45%, transparent),
-      transparent 55%
-    );
+  --scene-card-logo-radius: var(--radius-control);
+  --scene-card-placeholder-background: var(--surface-raised);
 }
 
 .scene-card-shell-variant-rail {
-  --scene-card-card-radius: 12px;
-  --scene-card-media-radius: 12px;
-  --scene-card-media-shadow: var(--shadow-md);
   --scene-card-top-padding: 0.6rem;
-  --scene-card-text-badge-max-width: min(5.8rem, 40%);
 }
 
 .card {
@@ -141,12 +127,10 @@ const hasStudio = computed(() => Boolean(item.studioImageUrl || item.studio));
 }
 
 .media {
+  @include seerr.media-card;
   position: relative;
   aspect-ratio: 10 / 7;
-  border-radius: var(--scene-card-media-radius);
   overflow: hidden;
-  background: var(--surface-2);
-  box-shadow: var(--scene-card-media-shadow);
 }
 
 .media-link-stretch {
@@ -193,9 +177,7 @@ const hasStudio = computed(() => Boolean(item.studioImageUrl || item.studio));
 
 .studio-badge {
   border: 1px solid var(--scene-card-glass-border, var(--media-surface-glass-border));
-  box-shadow:
-    var(--scene-card-glass-shadow, var(--media-surface-glass-shadow)),
-    inset 0 1px 0 color-mix(in srgb, var(--surface-1) 25%, transparent);
+  box-shadow: var(--scene-card-glass-shadow, var(--media-surface-glass-shadow));
   backdrop-filter: blur(7px);
 }
 
@@ -216,17 +198,7 @@ const hasStudio = computed(() => Boolean(item.studioImageUrl || item.studio));
   height: var(--scene-card-logo-height);
   border-radius: var(--scene-card-logo-radius);
   padding: var(--scene-card-logo-padding);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--surface-elevated) 92%, var(--surface-1)),
-      color-mix(in srgb, var(--surface-2) 88%, transparent)
-    ),
-    color-mix(
-      in srgb,
-      var(--scene-card-glass-background, var(--media-surface-glass-background)) 34%,
-      transparent
-    );
+  background: var(--scene-card-glass-background, var(--media-surface-glass-background));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -247,18 +219,8 @@ const hasStudio = computed(() => Boolean(item.studioImageUrl || item.studio));
   height: var(--scene-card-text-badge-height);
   padding: var(--scene-card-text-badge-padding);
   border-radius: var(--scene-card-text-badge-radius);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--surface-elevated) 92%, var(--surface-1)),
-      color-mix(in srgb, var(--surface-2) 85%, transparent)
-    ),
-    color-mix(
-      in srgb,
-      var(--scene-card-glass-background, var(--media-surface-glass-background)) 58%,
-      transparent
-    );
-  color: var(--text-primary);
+  background: var(--scene-card-glass-background, var(--media-surface-glass-background));
+  color: var(--scene-card-footer-text, var(--media-surface-text));
   font-size: var(--scene-card-text-badge-font-size);
   font-weight: var(--scene-card-text-badge-font-weight);
   display: inline-flex;
@@ -266,8 +228,6 @@ const hasStudio = computed(() => Boolean(item.studioImageUrl || item.studio));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  letter-spacing: 0.01em;
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--surface-1) 35%, transparent);
 }
 
 .media-bottom {
@@ -282,13 +242,9 @@ const hasStudio = computed(() => Boolean(item.studioImageUrl || item.studio));
     aspect-ratio: 16 / 10;
   }
 
-  .text-badge {
-    max-width: 40%;
-  }
-
   .logo-plaque,
   .text-badge {
-    height: 1.05rem;
+    height: 1.15rem;
   }
 }
 </style>

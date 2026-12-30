@@ -206,7 +206,6 @@ watch(() => JSON.stringify(feedQuery.value), feed.reload, { immediate: true });
 
         <SceneFeed
           :feed="feed"
-          tone="surface"
           loading-text="Loading performer scenes..."
           loading-more-text="Loading more scenes..."
         >
@@ -223,12 +222,6 @@ watch(() => JSON.stringify(feedQuery.value), feed.reload, { immediate: true });
 .performer-page {
   min-height: 100dvh;
   color: var(--text-primary);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--app-bg) 84%, var(--surface-raised)) 0%,
-    color-mix(in srgb, var(--app-bg) 92%, var(--surface-2)) 22%,
-    var(--app-bg) 55%
-  );
 }
 
 .content {
@@ -270,7 +263,7 @@ p {
 }
 
 .filter-panel {
-  border-radius: 9px;
+  border-radius: var(--radius-panel);
   border: 1px solid var(--surface-panel-muted-border);
   background: var(--surface-panel-muted-background);
   padding: 0.65rem;

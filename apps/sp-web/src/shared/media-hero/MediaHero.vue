@@ -120,12 +120,9 @@ p {
 
 .hero-shell.performer {
   position: relative;
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   overflow: hidden;
   min-height: 560px;
-  border: 1px solid var(--media-detail-hero-border);
-  box-shadow: var(--media-detail-hero-shadow);
-  background: var(--media-detail-hero-background);
 
   .hero-backdrop {
     position: absolute;
@@ -160,11 +157,11 @@ p {
   }
 
   .carousel-main {
-    border-radius: 12px;
+    border-radius: var(--radius-card);
     overflow: hidden;
-    border: 1px solid var(--media-detail-card-border);
-    box-shadow: var(--media-detail-card-shadow);
-    background: var(--media-detail-card-background);
+    border: 1px solid var(--card-ring);
+    box-shadow: var(--shadow-lg);
+    background: var(--media-detail-placeholder-background);
   }
 
   .carousel-main img {
@@ -193,7 +190,7 @@ p {
   .carousel-controls button {
     width: fit-content;
     padding: 0.42rem 0.72rem;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     border: 1px solid var(--button-border);
     background: var(--button-bg);
     color: var(--button-text);
@@ -207,11 +204,11 @@ p {
   }
 
   .thumb {
-    border: 1px solid var(--media-detail-subtle-surface-border);
-    border-radius: 8px;
+    border: 1px solid var(--media-detail-glass-border);
+    border-radius: var(--radius-control);
     overflow: hidden;
     padding: 0;
-    background: var(--media-detail-subtle-surface-background);
+    background: var(--media-detail-glass-background);
     cursor: pointer;
   }
 
@@ -236,18 +233,18 @@ p {
   }
 
   .title-row h1 {
-    font-size: clamp(1.7rem, 5.3vw, 3rem);
+    font-size: clamp(1.5rem, 4vw, 2.25rem);
     line-height: 1.05;
     text-wrap: balance;
-    text-shadow: var(--media-detail-title-shadow);
+    font-weight: 700;
   }
 
   .favorite-indicator {
     padding: 0.1rem 0.28rem;
-    border: 1px solid var(--media-detail-subtle-action-border);
+    border: 1px solid var(--media-detail-glass-border);
     border-radius: 999px;
-    background: var(--media-detail-subtle-action-background);
-    color: var(--media-detail-action-text);
+    background: var(--media-detail-glass-background);
+    color: var(--media-detail-text);
     cursor: pointer;
   }
 
@@ -256,7 +253,7 @@ p {
   }
 
   .favorite-indicator.active {
-    color: var(--media-gold);
+    color: var(--warning-color);
     cursor: default;
   }
 
@@ -271,15 +268,9 @@ p {
 
   .subheading {
     width: fit-content;
-    font-size: 0.86rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--media-detail-kicker-text);
-    background: var(--media-detail-kicker-background);
-    border: 1px solid var(--media-detail-kicker-border);
-    border-radius: 999px;
-    padding: 0.2rem 0.64rem;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--media-detail-muted-text);
   }
 
   .aliases {
@@ -295,12 +286,13 @@ p {
 
   .meta-chip {
     border-radius: 999px;
-    border: 1px solid var(--media-detail-chip-border);
-    background: var(--media-detail-chip-background);
-    color: var(--media-detail-chip-text);
+    border: 1px solid var(--chip-border);
+    background: var(--chip-bg);
+    color: var(--chip-text);
     font-size: 0.75rem;
     font-weight: 600;
-    padding: 0.16rem 0.52rem;
+    padding: 0 0.5rem;
+    line-height: 1.25rem;
   }
 
   .metadata-grid {
@@ -311,9 +303,9 @@ p {
 
   .metadata-item {
     padding: 0.45rem 0.52rem;
-    border-radius: 8px;
-    border: 1px solid var(--media-detail-subtle-surface-border);
-    background: var(--media-detail-subtle-surface-background);
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--media-detail-glass-border);
+    background: var(--media-detail-glass-background);
     display: grid;
   }
 
@@ -326,6 +318,7 @@ p {
   }
 
   .metadata-item .value {
+    overflow-wrap: anywhere;
     font-size: 0.84rem;
     color: var(--media-detail-text);
   }
@@ -339,10 +332,8 @@ p {
 
 .hero-shell.studio {
   position: relative;
-  border-radius: 14px;
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
   overflow: hidden;
-  background: var(--surface-2);
 
   .hero-backdrop {
     position: absolute;
@@ -354,12 +345,7 @@ p {
   .hero-shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      90deg,
-      rgb(10 17 24 / 84%) 0%,
-      rgb(10 17 24 / 55%) 54%,
-      rgb(10 17 24 / 70%) 100%
-    );
+    background: var(--media-detail-hero-shade);
   }
 
   .hero-layout {
@@ -377,10 +363,10 @@ p {
   }
 
   .carousel-main {
-    border-radius: 11px;
+    border-radius: var(--radius-card);
     overflow: hidden;
-    border: 1px solid rgb(220 233 246 / 35%);
-    background: rgb(9 17 28 / 48%);
+    border: 1px solid var(--card-ring);
+    background: var(--media-detail-placeholder-background);
     aspect-ratio: 4 / 3;
   }
 
@@ -398,7 +384,7 @@ p {
     place-items: center;
     font-size: 1.8rem;
     font-weight: 700;
-    color: var(--text-on-media);
+    color: var(--media-detail-placeholder-text);
   }
 
   .carousel-controls {
@@ -407,10 +393,10 @@ p {
   }
 
   .carousel-controls button {
-    border-radius: 999px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface-elevated);
-    color: var(--text-primary);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--button-border);
+    background: var(--button-bg);
+    color: var(--button-text);
     padding: 0.32rem 0.7rem;
     cursor: pointer;
   }
@@ -423,14 +409,14 @@ p {
   }
 
   .thumb {
-    border: 1px solid rgb(220 233 246 / 30%);
-    border-radius: 8px;
+    border: 1px solid var(--media-detail-glass-border);
+    border-radius: var(--radius-control);
     padding: 0;
     width: 3.8rem;
     min-width: 3.8rem;
     height: 2.6rem;
     overflow: hidden;
-    background: rgb(7 14 24 / 40%);
+    background: var(--media-detail-glass-background);
     cursor: pointer;
   }
 
@@ -446,7 +432,7 @@ p {
   }
 
   .hero-info {
-    color: var(--text-on-media);
+    color: var(--media-detail-text);
     display: grid;
     gap: 0.66rem;
     align-content: start;
@@ -460,18 +446,18 @@ p {
   }
 
   .title-row h1 {
-    font-size: clamp(1.5rem, 2.3vw, 2rem);
+    font-size: clamp(1.5rem, 4vw, 2.25rem);
     line-height: 1.12;
-    margin: 0;
+    font-weight: 700;
   }
 
   .favorite-indicator {
     width: 2rem;
     height: 2rem;
     border-radius: 999px;
-    border: 1px solid rgb(220 233 246 / 45%);
-    background: rgb(7 14 24 / 60%);
-    color: rgb(255 255 255 / 85%);
+    border: 1px solid var(--media-detail-glass-border);
+    background: var(--media-detail-glass-background);
+    color: var(--media-detail-text);
     display: grid;
     place-items: center;
     padding: 0;
@@ -479,12 +465,12 @@ p {
   }
 
   .favorite-indicator.active {
-    color: #ffcf4a;
+    color: var(--warning-color);
   }
 
   .aliases {
     font-size: 0.9rem;
-    color: color-mix(in srgb, var(--text-on-media) 85%, #c8d8ea);
+    color: var(--media-detail-muted-text);
   }
 
   .meta-flags {
@@ -495,17 +481,19 @@ p {
 
   .meta-chip {
     border-radius: 999px;
-    border: 1px solid rgb(220 233 246 / 35%);
-    background: rgb(10 22 34 / 62%);
-    color: var(--text-on-media);
-    padding: 0.2rem 0.55rem;
-    font-size: 0.72rem;
+    border: 1px solid var(--chip-border);
+    background: var(--chip-bg);
+    color: var(--chip-text);
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
   }
 
   .meta-chip.warning {
-    border-color: var(--warning-border);
-    background: color-mix(in srgb, var(--warning-bg) 85%, transparent);
-    color: var(--text-primary);
+    border-color: var(--tone-warning-border);
+    background: var(--tone-warning-background);
+    color: var(--tone-warning-text);
   }
 
   .metadata-grid {
@@ -515,9 +503,9 @@ p {
   }
 
   .metadata-item {
-    border: 1px solid rgb(220 233 246 / 28%);
-    border-radius: 8px;
-    background: rgb(10 22 34 / 56%);
+    border: 1px solid var(--media-detail-glass-border);
+    border-radius: var(--radius-panel);
+    background: var(--media-detail-glass-background);
     padding: 0.42rem 0.55rem;
     display: grid;
     gap: 0.16rem;
@@ -527,12 +515,13 @@ p {
     font-size: 0.68rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: color-mix(in srgb, var(--text-on-media) 80%, #b1c2d6);
+    color: var(--media-detail-muted-text);
   }
 
   .metadata-item .value {
+    overflow-wrap: anywhere;
     font-size: 0.86rem;
-    color: var(--text-on-media);
+    color: var(--media-detail-text);
   }
 
   @media (max-width: 980px) {

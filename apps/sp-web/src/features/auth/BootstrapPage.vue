@@ -101,11 +101,11 @@ async function submit(): Promise<void> {
   gap: 0.5rem;
   padding: 1rem 1.1rem;
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--surface-100) 75%, transparent);
+  background: var(--surface-panel-muted-background);
 }
 
 .auth-note p {
   margin: 0;
-  color: var(--text-color-secondary);
+  color: var(--text-muted);
 }
 </style>

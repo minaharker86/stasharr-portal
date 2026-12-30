@@ -148,9 +148,9 @@ p {
   display: grid;
   gap: 1rem;
   padding: 1.5rem;
-  border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--surface-0) 95%, white 5%);
-  border: 1px solid color-mix(in srgb, var(--surface-300) 70%, transparent);
+  border-radius: var(--radius-panel);
+  background: var(--surface-panel-background);
+  border: 1px solid var(--surface-panel-border);
 }
 
 .card-head {
@@ -166,18 +166,19 @@ p {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--p-primary-color);
+  color: var(--focus-ring);
 }
 
 .summary {
-  color: var(--text-color-secondary);
+  color: var(--text-muted);
 }
 
 .identity-pill {
   padding: 0.55rem 0.8rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface-100) 75%, transparent);
+  background: var(--chip-bg);
   font-weight: 700;
+  color: var(--chip-text);
 }
 
 form {

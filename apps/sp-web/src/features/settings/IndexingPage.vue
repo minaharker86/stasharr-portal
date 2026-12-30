@@ -272,10 +272,6 @@ p {
 .page-head {
   display: grid;
   gap: 0.35rem;
-  padding: 1.1rem 1.15rem;
-  border-radius: 20px;
-  border: 1px solid var(--surface-panel-hero-border);
-  background: var(--surface-panel-hero-background);
 }
 
 .page-copy {
@@ -309,7 +305,7 @@ p {
 .summary-card,
 .job-card {
   border: 1px solid var(--surface-panel-border);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   background: var(--surface-panel-background);
   box-shadow: var(--surface-panel-shadow);
 }
@@ -395,9 +391,9 @@ p {
 .metric-card,
 .check-item {
   padding: 0.75rem;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--border-subtle) 86%, transparent);
-  background: color-mix(in srgb, var(--surface-elevated) 84%, var(--surface-1));
+  border-radius: var(--radius-control);
+  border: 1px solid var(--surface-panel-muted-border);
+  background: var(--surface-panel-muted-background);
 }
 
 .check-list {
@@ -465,8 +461,8 @@ p {
 }
 
 .status-pill.status-idle {
-  background: color-mix(in srgb, var(--surface-elevated) 78%, transparent);
-  color: var(--text-muted);
+  background: var(--chip-bg);
+  color: var(--chip-text);
 }
 
 .status-pill.status-running {
@@ -493,7 +489,7 @@ p {
   display: grid;
   gap: 0.35rem;
   padding: 0.8rem;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--tone-danger-border);
   background: var(--tone-danger-background);
 }
@@ -508,20 +504,6 @@ p {
   overflow-wrap: anywhere;
   font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   font-size: 0.82rem;
-}
-
-.indexing-page :deep(.p-button) {
-  padding: 0.45rem 0.78rem;
-  border-radius: 9px;
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  cursor: pointer;
-}
-
-.indexing-page :deep(.p-button:disabled) {
-  opacity: 0.7;
-  cursor: default;
 }
 
 @media (max-width: 920px) {

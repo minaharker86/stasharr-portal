@@ -146,7 +146,7 @@ function submit(action: 'save' | 'saveAndTest'): void {
 <style scoped lang="scss">
 .integration-panel {
   border: 1px solid var(--surface-panel-border);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   padding: 1rem;
   background: var(--surface-panel-background);
   box-shadow: var(--surface-panel-shadow);
@@ -202,11 +202,13 @@ form {
 label {
   display: grid;
   gap: 0.26rem;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-weight: 700;
 }
 
 label :deep(.p-inputtext) {
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-strong);
   background: var(--surface-elevated);
   color: var(--text-primary);

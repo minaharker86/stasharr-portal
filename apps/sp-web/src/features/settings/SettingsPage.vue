@@ -18,7 +18,7 @@ const route = useRoute();
       <header class="shell-head">
         <div class="shell-copy">
           <p class="eyebrow">Self-hosted control</p>
-          <h1>Settings</h1>
+          <h1 class="app-page-title">Settings</h1>
           <p>
             Manage integrations, indexing, account security, and app metadata from one focused area.
           </p>
@@ -65,10 +65,6 @@ p {
 .shell-head {
   display: grid;
   gap: 0.35rem;
-  padding: 1.15rem 1.2rem;
-  border-radius: 22px;
-  border: 1px solid var(--surface-panel-hero-border);
-  background: var(--surface-panel-hero-background);
 }
 
 .shell-copy {
@@ -91,37 +87,39 @@ p {
 
 .settings-nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 2rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .settings-nav-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.5rem;
-  padding: 0.65rem 1rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--surface-elevated) 88%, transparent);
-  color: var(--text-primary);
+  padding: 1rem 0.25rem;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
   text-decoration: none;
-  font-weight: 700;
+  white-space: nowrap;
   transition:
-    border-color 140ms ease,
-    background-color 140ms ease,
-    transform 140ms ease;
+    border-color 300ms ease,
+    color 300ms ease;
 }
 
 .settings-nav-link:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
+  border-color: var(--gray-400);
+  color: var(--text-primary);
 }
 
 .settings-nav-link.active {
-  border-color: var(--tone-info-border);
-  background: var(--tone-info-background);
-  color: var(--tone-info-text);
+  border-color: var(--indigo-600);
+  color: var(--focus-ring);
+}
+
+.settings-nav-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 @media (max-width: 640px) {

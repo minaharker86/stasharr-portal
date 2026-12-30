@@ -116,12 +116,12 @@ p {
 }
 
 .rail-copy h2 {
-  font-size: clamp(1.2rem, 2.2vw, 1.9rem);
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
 }
 
 .rail-copy p,
 .rail-state p {
-  color: color-mix(in srgb, var(--text-primary) 78%, var(--text-muted));
+  color: var(--text-muted);
 }
 
 .rail-copy .rail-kicker {
@@ -139,7 +139,7 @@ p {
 
 .see-all-link,
 .scroll-button {
-  @include home.pill-button;
+  @include home.button;
 }
 
 .scroll-button {
@@ -150,8 +150,11 @@ p {
 }
 
 .rail-viewport {
+  /* Room for the ring and the growth of a card, which the scrolling would cut off. */
+  margin: -0.5rem -0.6rem 0;
+  padding: 0.5rem 0.6rem 0.75rem;
+  scroll-padding-inline: 0.6rem;
   overflow-x: auto;
-  padding-bottom: 0.35rem;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
@@ -161,7 +164,7 @@ p {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: clamp(250px, 23vw, 320px);
-  gap: 0.8rem;
+  gap: 1rem;
 }
 
 .rail-card {
@@ -169,7 +172,7 @@ p {
 }
 
 .rail-state {
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   border: 1px solid var(--surface-panel-muted-border);
   background: var(--surface-panel-muted-background);
   padding: 0.85rem 0.9rem;

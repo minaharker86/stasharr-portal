@@ -365,15 +365,11 @@ const shownDescription = computed(() =>
 </template>
 
 <style scoped lang="scss">
+@use '../../shared/seerr' as seerr;
+
 .scene-page {
   min-height: 100dvh;
   color: var(--text-primary);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--app-bg) 84%, var(--surface-raised)) 0%,
-    color-mix(in srgb, var(--app-bg) 92%, var(--surface-2)) 22%,
-    var(--app-bg) 55%
-  );
   font-family: var(--app-font-family);
 }
 
@@ -395,12 +391,9 @@ p {
 
 .hero-shell {
   position: relative;
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   overflow: hidden;
   min-height: 500px;
-  border: 1px solid var(--media-detail-hero-border);
-  box-shadow: var(--media-detail-hero-shadow);
-  background: var(--media-detail-hero-background);
 }
 
 .hero-backdrop {
@@ -430,12 +423,10 @@ p {
 
 .studio-logo-overlay {
   height: 2.2rem;
-  border-radius: 0.72rem;
+  border-radius: var(--radius-control);
   padding: 0.22rem 0.5rem;
   border: 1px solid var(--media-detail-glass-border);
-  box-shadow:
-    var(--media-detail-glass-shadow),
-    inset 0 1px 0 rgb(255 255 255 / 24%);
+  box-shadow: var(--shadow-md);
   background: var(--media-detail-glass-background);
   display: flex;
   align-items: center;
@@ -464,10 +455,10 @@ a.studio-logo-overlay:focus-visible {
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--media-detail-subtle-action-border);
+  border: 1px solid var(--media-detail-glass-border);
   border-radius: 999px;
-  background: var(--media-detail-subtle-action-background);
-  color: var(--media-detail-action-text);
+  background: var(--media-detail-glass-background);
+  color: var(--media-detail-text);
   cursor: pointer;
 }
 
@@ -478,7 +469,7 @@ a.studio-logo-overlay:focus-visible {
 
 .studio-favorite-indicator.is-favorite,
 .performer-favorite.is-favorite {
-  color: var(--media-gold);
+  color: var(--warning-color);
 }
 
 .studio-favorite-indicator:focus-visible,
@@ -506,11 +497,11 @@ a.studio-logo-overlay:focus-visible {
 }
 
 .poster-card {
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   overflow: hidden;
-  border: 1px solid var(--media-detail-card-border);
-  box-shadow: var(--media-detail-card-shadow);
-  background: var(--media-detail-card-background);
+  border: 1px solid var(--card-ring);
+  box-shadow: var(--shadow-lg);
+  background: var(--surface-1);
 }
 
 .poster-image {
@@ -535,23 +526,17 @@ a.studio-logo-overlay:focus-visible {
 }
 
 .title-row h1 {
-  font-size: clamp(1.7rem, 5.3vw, 3rem);
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
   line-height: 1.05;
   text-wrap: balance;
-  text-shadow: var(--media-detail-title-shadow);
+  font-weight: 700;
 }
 
 .release-subheading {
   width: fit-content;
-  font-size: 0.86rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--media-detail-kicker-text);
-  background: var(--media-detail-kicker-background);
-  border: 1px solid var(--media-detail-kicker-border);
-  border-radius: 999px;
-  padding: 0.2rem 0.64rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--media-detail-muted-text);
 }
 
 .meta-row {
@@ -562,12 +547,13 @@ a.studio-logo-overlay:focus-visible {
 
 .meta-chip {
   border-radius: 999px;
-  border: 1px solid var(--media-detail-chip-border);
-  background: var(--media-detail-chip-background);
-  color: var(--media-detail-chip-text);
-  font-size: 0.8rem;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  font-size: 0.75rem;
   font-weight: 600;
-  padding: 0.18rem 0.56rem;
+  padding: 0 0.5rem;
+  line-height: 1.25rem;
 }
 
 .tag-link {
@@ -576,7 +562,7 @@ a.studio-logo-overlay:focus-visible {
 }
 
 .tag-link:hover {
-  border-color: color-mix(in srgb, var(--focus-ring) 62%, var(--media-detail-chip-border));
+  border-color: var(--focus-ring);
 }
 
 .tag-link:focus-visible {
@@ -595,38 +581,12 @@ a.studio-logo-overlay:focus-visible {
 }
 
 .hero-actions :deep(.p-button) {
+  font-size: 0.875rem;
   text-decoration: none;
-  border-radius: 8px;
-  border: 1px solid var(--media-detail-action-border);
-  background: var(--media-detail-action-background);
-  color: var(--media-detail-action-text);
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 0.4rem 0.68rem;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%);
-}
-
-.hero-actions :deep(.p-button:not(:disabled):hover) {
-  border-color: color-mix(in srgb, var(--focus-ring) 62%, var(--border-strong));
-  background: color-mix(in srgb, var(--media-detail-action-background) 82%, var(--focus-ring) 18%);
-}
-
-.hero-actions :deep(.p-button:focus-visible) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
 }
 
 .hero-actions .external-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  border-color: color-mix(in srgb, var(--focus-ring) 30%, var(--border-strong));
-  background: color-mix(in srgb, var(--media-detail-action-background) 88%, var(--focus-ring) 12%);
-}
-
-.hero-actions .external-action:not(:disabled):hover {
-  border-color: color-mix(in srgb, var(--focus-ring) 72%, var(--border-strong));
-  background: color-mix(in srgb, var(--media-detail-action-background) 78%, var(--focus-ring) 22%);
+  @include seerr.button;
 }
 
 .external-action-icon {
@@ -640,37 +600,17 @@ a.studio-logo-overlay:focus-visible {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.35rem;
-  color: var(--media-detail-action-text);
+  color: var(--media-detail-text);
   font-size: 0.76rem;
   font-weight: 700;
 }
 
 .stash-copy-selector :deep(.p-select) {
   min-width: 10.8rem;
-  border-radius: 8px;
-  border-color: var(--media-detail-action-border);
-  background: var(--media-detail-action-background);
-  color: var(--media-detail-action-text);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%);
 }
 
 .stash-copy-selector :deep(.p-select-label) {
-  color: var(--media-detail-action-text);
   font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.stash-copy-selector :deep(.p-select-dropdown) {
-  color: var(--media-detail-action-text);
-}
-
-.stash-copy-selector :deep(.p-select.p-focus) {
-  border-color: var(--focus-ring);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--focus-ring) 44%, transparent);
-}
-
-.request-button {
-  font-size: 0.8rem;
   font-weight: 700;
 }
 
@@ -681,13 +621,9 @@ a.studio-logo-overlay:focus-visible {
 }
 
 .description-toggle {
+  @include seerr.button;
+  @include seerr.small;
   width: fit-content;
-  padding: 0.42rem 0.72rem;
-  border-radius: 7px;
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  cursor: pointer;
 }
 
 .content-shell {
@@ -705,6 +641,7 @@ a.studio-logo-overlay:focus-visible {
   padding: 0.8rem;
   border: 1px solid var(--border-subtle);
   background: var(--surface-2);
+  border-radius: var(--radius-panel);
 }
 
 .overview-text {
@@ -719,11 +656,9 @@ a.studio-logo-overlay:focus-visible {
 }
 
 .performer-card {
+  @include seerr.media-card;
   position: relative;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
   overflow: hidden;
-  background: var(--surface-2);
   display: grid;
 }
 
@@ -731,7 +666,7 @@ a.studio-logo-overlay:focus-visible {
   position: absolute;
   inset: 0;
   z-index: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
 }
 
 .performer-link-stretch:focus-visible {

@@ -136,7 +136,7 @@ const emptyState = computed(() => emptyStateCopy(lifecycle.value, pageAlert.valu
   <main class="acquisition-page app-page-shell">
     <header class="page-head app-page-header">
       <div class="page-copy app-page-header__copy">
-        <h1>Acquisition</h1>
+        <h1 class="app-page-title">Acquisition</h1>
         <p class="app-page-lede">
           Track requested scenes through Whisparr and into your Stash library.
         </p>
@@ -338,6 +338,8 @@ const emptyState = computed(() => emptyStateCopy(lifecycle.value, pageAlert.valu
 </template>
 
 <style scoped lang="scss">
+@use '../../shared/seerr' as seerr;
+
 .acquisition-page {
   color: var(--text-primary);
 }
@@ -361,10 +363,7 @@ a {
 }
 
 .page-alert {
-  --app-alert-border: 1px solid var(--acquisition-alert-border);
-  --app-alert-radius: 18px;
   --app-alert-padding: 1rem 1.1rem;
-  --app-alert-bg: var(--acquisition-alert-bg);
 }
 
 .page-alert-copy p:last-child {
@@ -383,17 +382,18 @@ a {
   grid-column: span 1;
   width: 100%;
   min-height: 8.7rem;
-  border-radius: 18px;
-  border: 1px solid var(--acquisition-overview-border);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border-subtle);
   padding: 0.95rem 1rem;
   text-align: left;
   color: var(--text-primary);
   cursor: pointer;
-  background: var(--acquisition-overview-bg);
+  background: var(--surface-1);
   transition:
     transform 140ms ease,
     border-color 140ms ease,
     box-shadow 140ms ease;
+  font-family: inherit;
 }
 
 .summary-card[data-tone='overview'] {
@@ -405,19 +405,15 @@ a {
 }
 
 .summary-card.is-active {
-  border-color: color-mix(in srgb, var(--focus-ring) 62%, transparent);
-  box-shadow:
-    0 18px 36px rgb(12 20 30 / 12%),
-    0 0 0 1px color-mix(in srgb, var(--focus-ring) 18%, transparent);
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 1px var(--focus-ring);
 }
 
 .summary-card-label {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .summary-card-count {
@@ -436,11 +432,9 @@ a {
 }
 
 .state-shell {
-  --app-state-border: 1px dashed color-mix(in srgb, var(--border-strong) 60%, transparent);
-  --app-state-radius: 18px;
+  --app-state-border: 1px dashed var(--border-strong);
   --app-state-padding: 1.2rem;
   --app-state-gap: 0.8rem;
-  --app-state-bg: color-mix(in srgb, var(--surface-elevated) 94%, var(--surface-1));
 }
 
 .empty-shell {
@@ -448,42 +442,44 @@ a {
 }
 
 .section-shell {
-  --app-section-border: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
-  --app-section-radius: 22px;
-  --app-section-padding: 1rem;
-  --app-section-bg: color-mix(in srgb, var(--surface-elevated) 94%, var(--surface-1));
+  --app-section-border: 0;
+  --app-section-padding: 0;
+  --app-section-bg: transparent;
 }
 
 .lifecycle-section {
   margin-top: 1rem;
-  --app-section-radius: 18px;
   --app-section-padding: 0.95rem;
-  --app-section-border: 1px solid color-mix(in srgb, var(--border-strong) 52%, transparent);
-  --app-section-bg: color-mix(in srgb, var(--surface-elevated) 92%, var(--surface-1));
 }
 
 .summary-card[data-tone='attention'],
 .lifecycle-section[data-tone='attention'] {
-  background: var(--acquisition-attention-bg);
-  border-color: var(--acquisition-attention-border);
+  --tone: #ef4444;
 }
 
 .summary-card[data-tone='pending'],
 .lifecycle-section[data-tone='pending'] {
-  background: var(--acquisition-pending-bg);
-  border-color: var(--acquisition-pending-border);
+  --tone: #eab308;
 }
 
 .summary-card[data-tone='active'],
 .lifecycle-section[data-tone='active'] {
-  background: var(--acquisition-active-bg);
-  border-color: var(--acquisition-active-border);
+  --tone: #3b82f6;
 }
 
 .summary-card[data-tone='passive'],
 .lifecycle-section[data-tone='passive'] {
-  background: var(--acquisition-passive-bg);
-  border-color: var(--acquisition-passive-border);
+  --tone: var(--indigo-500);
+}
+
+.summary-card:not([data-tone='overview'], .is-active),
+.lifecycle-section[data-tone] {
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--border-subtle));
+}
+
+.summary-card:not([data-tone='overview']),
+.lifecycle-section[data-tone] {
+  background: color-mix(in srgb, var(--tone) 8%, var(--surface-1));
 }
 
 .lifecycle-section-head p {
@@ -505,18 +501,19 @@ a {
 .release-date {
   display: inline-flex;
   align-items: center;
-  min-height: 1.8rem;
   border-radius: 999px;
-  padding: 0.18rem 0.62rem;
-  font-size: 0.76rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
 }
 
 .section-count,
 .studio-pill,
 .release-date {
-  border: 1px solid var(--acquisition-chip-border);
-  background: var(--acquisition-chip-bg);
-  color: var(--acquisition-chip-text);
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--chip-text);
 }
 
 .section-count {
@@ -524,9 +521,9 @@ a {
 }
 
 .section-priority {
-  border: 1px solid var(--acquisition-attention-border);
-  background: color-mix(in srgb, var(--badge-failed-bg) 82%, var(--surface-elevated));
-  color: var(--acquisition-attention-copy);
+  border: 1px solid var(--badge-failed-border);
+  background: var(--badge-failed-bg);
+  color: var(--badge-failed-text);
   font-weight: 700;
 }
 
@@ -541,26 +538,13 @@ a {
   grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
   gap: 0.95rem;
   padding: 0.75rem;
-  border-radius: 16px;
-  border: 1px solid var(--acquisition-card-border);
-  background: var(--acquisition-card-bg);
-}
-
-.acquisition-card[data-state='FAILED'] {
-  border-color: var(--acquisition-attention-border);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--badge-failed-border) 24%, transparent);
-}
-
-.acquisition-card[data-state='IMPORT_PENDING'] {
-  border-color: var(--acquisition-pending-border);
-}
-
-.acquisition-card[data-state='DOWNLOADING'] {
-  border-color: var(--acquisition-active-border);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
 }
 
 .card-art-link {
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   overflow: hidden;
   min-height: 0;
   background: var(--surface-2);
@@ -588,11 +572,7 @@ a {
 }
 
 .card-art.placeholder {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--surface-2) 88%, var(--surface-elevated)),
-    var(--acquisition-placeholder-end)
-  );
+  background: var(--surface-raised);
 }
 
 .card-body {
@@ -616,10 +596,7 @@ a {
 }
 
 .row-status-badge.badge {
-  padding: 0.18rem 0.62rem;
-  font-size: 0.74rem;
-  line-height: 1.2;
-  box-shadow: none;
+  flex: none;
 }
 
 .card-copy {
@@ -657,53 +634,22 @@ a {
 
 .helper-failed,
 .detail-failed {
-  color: var(--acquisition-attention-copy);
+  color: var(--tone-danger-text);
 }
 
 .primary-link,
 .secondary-link,
 .secondary-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.3rem;
-  border-radius: 999px;
-  padding: 0.45rem 0.88rem;
-  text-decoration: none;
-  font-size: 0.86rem;
-  font-weight: 700;
-  transition:
-    transform 140ms ease,
-    border-color 140ms ease,
-    background 140ms ease;
-}
-
-.primary-link:hover,
-.secondary-link:hover,
-.secondary-action:hover {
-  transform: translateY(-1px);
+  @include seerr.button;
 }
 
 .primary-link {
-  border: 1px solid color-mix(in srgb, var(--focus-ring) 52%, transparent);
-  background: color-mix(in srgb, var(--focus-ring) 14%, var(--surface-elevated));
-}
-
-.secondary-link,
-.secondary-action {
-  border: 1px solid color-mix(in srgb, var(--border-strong) 56%, transparent);
-  background: color-mix(in srgb, var(--surface-elevated) 96%, var(--surface-1));
-}
-
-.secondary-action {
-  cursor: pointer;
+  @include seerr.primary;
 }
 
 .small,
 .compact {
-  min-height: 2rem;
-  padding: 0.34rem 0.72rem;
-  font-size: 0.8rem;
+  @include seerr.small;
 }
 
 @media (max-width: 1100px) {

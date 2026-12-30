@@ -86,7 +86,7 @@ p {
 
 .hero-card {
   border: 1px solid var(--surface-panel-border);
-  border-radius: 18px;
+  border-radius: var(--radius-panel);
   background: var(--surface-panel-background);
   box-shadow: var(--surface-panel-shadow);
   padding: 1.1rem;

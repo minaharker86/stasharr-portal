@@ -11,19 +11,10 @@ const emit = defineEmits<{ retry: [] }>();
 </template>
 
 <style scoped lang="scss">
-.retry-button {
-  margin-top: 0.5rem;
-  padding: 0.45rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  font: inherit;
-  cursor: pointer;
-}
+@use '../seerr';
 
-.retry-button:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+.retry-button {
+  @include seerr.button;
+  margin-top: 0.5rem;
 }
 </style>

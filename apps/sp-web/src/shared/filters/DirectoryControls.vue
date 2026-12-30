@@ -67,7 +67,7 @@ const id = useId();
 .controls-shell {
   margin-top: 0.9rem;
   padding: 0.75rem;
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
   border: 1px solid var(--border-subtle);
   background: var(--surface-1);
 }
@@ -88,9 +88,7 @@ const id = useId();
 
 .control-label,
 .controls-row :slotted(.control-field) > .control-label {
-  font-size: 0.74rem;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
   color: var(--text-muted);
   font-weight: 700;
 }
@@ -100,7 +98,7 @@ const id = useId();
   width: 100%;
   height: 2.5rem;
   box-sizing: border-box;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-strong);
   background: var(--surface-elevated);
   color: var(--text-primary);

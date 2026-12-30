@@ -285,13 +285,13 @@ async function logout(): Promise<void> {
 .layout {
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: 16rem minmax(0, 1fr);
   background: var(--app-bg);
   transition: grid-template-columns 180ms ease;
 }
 
 .layout.collapsed {
-  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-columns: 5rem minmax(0, 1fr);
 }
 
 .layout.mobile-shell {
@@ -303,8 +303,8 @@ async function logout(): Promise<void> {
   top: 0;
   height: 100dvh;
   border-right: 1px solid var(--border-subtle);
-  background: var(--surface-1);
-  padding: 0.8rem 0.65rem;
+  background: var(--sidebar-background);
+  padding: 1rem;
   display: grid;
   grid-template-rows: auto 1fr auto;
   gap: 0.9rem;
@@ -320,22 +320,24 @@ async function logout(): Promise<void> {
 .brand {
   margin: 0;
   font-family: var(--app-font-family);
-  font-size: 2rem;
+  font-size: 1.875rem;
   font-weight: 800;
-  color: var(--text-muted);
-  letter-spacing: 0.03em;
+  color: transparent;
+  letter-spacing: -0.02em;
   line-height: 1.1;
+  background: var(--title-gradient);
+  background-clip: text;
 }
 
 .brand.compact {
-  font-size: 2.1rem;
+  font-size: 1.875rem;
 }
 
 .collapse-btn {
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-elevated);
-  color: var(--text-primary);
-  border-radius: 8px;
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  color: var(--button-text);
+  border-radius: var(--radius-control);
   width: 30px;
   height: 30px;
   cursor: pointer;
@@ -349,7 +351,7 @@ async function logout(): Promise<void> {
 
 .nav {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.75rem;
   align-content: start;
 }
 
@@ -371,16 +373,22 @@ async function logout(): Promise<void> {
 .logout-btn,
 .mobile-logout-btn {
   width: 100%;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 0.7rem 0.8rem;
-  background: var(--surface-elevated);
-  color: var(--text-primary);
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-control);
+  padding: 0.5rem 1rem;
+  background: var(--button-bg);
+  color: var(--button-text);
   cursor: pointer;
   font-family: var(--app-font-family);
-  font-size: 0.98rem;
-  font-weight: 700;
-  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.collapse-btn:hover,
+.logout-btn:not(:disabled):hover,
+.mobile-logout-btn:not(:disabled):hover {
+  background: var(--button-hover-bg);
 }
 
 .logout-btn:disabled,
@@ -393,13 +401,13 @@ async function logout(): Promise<void> {
 .mobile-more-item {
   display: flex;
   align-items: center;
-  gap: 0.68rem;
-  border-radius: 12px;
+  gap: 0.75rem;
+  border-radius: var(--radius-control);
   color: var(--text-primary);
   text-decoration: none;
-  padding: 0.66rem 0.62rem;
+  padding: 0.5rem;
   font-family: var(--app-font-family);
-  font-weight: 600;
+  font-weight: 500;
   transition:
     background-color 140ms ease,
     border-color 140ms ease,
@@ -407,19 +415,22 @@ async function logout(): Promise<void> {
 }
 
 .nav-item {
-  font-size: 1.53rem;
-  line-height: 1.25;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+
+.nav-item:hover,
+.mobile-more-item:hover {
+  background: var(--surface-raised);
 }
 
 .icon {
-  width: 2.1rem;
-  height: 2.1rem;
-  flex: 0 0 2.1rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 1.5rem;
   display: inline-grid;
   place-items: center;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text-muted);
+  color: inherit;
 }
 
 .nav-item.has-alert .icon,
@@ -431,12 +442,12 @@ async function logout(): Promise<void> {
 .mobile-more-item.has-alert .icon::after {
   content: '';
   position: absolute;
-  top: 0.18rem;
-  right: 0.12rem;
+  top: -0.1rem;
+  right: -0.15rem;
   width: 0.52rem;
   height: 0.52rem;
   border-radius: 999px;
-  background: var(--warning-color, #b7791f);
+  background: var(--warning-color);
 }
 
 .nav-item.has-alert .icon::after {
@@ -444,11 +455,11 @@ async function logout(): Promise<void> {
 }
 
 .mobile-more-item.has-alert .icon::after {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface-1) 96%, transparent);
+  box-shadow: 0 0 0 2px var(--app-bg);
 }
 
 .icon i {
-  font-size: 1.24rem;
+  font-size: 1.25rem;
 }
 
 .nav-badge {
@@ -456,24 +467,24 @@ async function logout(): Promise<void> {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  padding: 0.18rem 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--warning-color, #b7791f) 55%, var(--border-strong));
-  background: color-mix(in srgb, var(--warning-color, #b7791f) 14%, var(--surface-elevated));
-  color: var(--text-primary);
-  font-size: 0.82rem;
-  font-weight: 700;
-  line-height: 1.1;
+  padding: 0 0.5rem;
+  border: 1px solid var(--badge-import-pending-border);
+  background: var(--badge-import-pending-bg);
+  color: var(--badge-import-pending-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
 }
 
 .nav-item.active,
 .mobile-more-item.active {
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-sm);
+  background: var(--nav-active-background);
+  color: #ffffff;
 }
 
-.nav-item.active .icon,
-.mobile-more-item.active .icon {
-  color: var(--focus-ring);
+.nav-item.active:hover,
+.mobile-more-item.active:hover {
+  background: var(--nav-active-hover-background);
 }
 
 .nav-item:focus-visible,
@@ -500,16 +511,10 @@ async function logout(): Promise<void> {
 }
 
 .degraded-banner {
-  border: 1px solid color-mix(in srgb, var(--warning-color, #b7791f) 50%, var(--border-strong));
-  border-radius: 14px;
+  border: 1px solid var(--tone-warning-border);
+  border-radius: var(--radius-control);
   padding: 0.8rem 0.95rem;
-  background:
-    radial-gradient(circle at top right, rgba(215, 153, 33, 0.16), transparent 40%),
-    linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--warning-color, #b7791f) 9%, var(--surface-1)),
-      var(--surface-1)
-    );
+  background: var(--tone-warning-background);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -543,14 +548,19 @@ async function logout(): Promise<void> {
 
 .degraded-action {
   flex: 0 0 auto;
-  border-radius: 999px;
-  padding: 0.5rem 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--warning-color, #b7791f) 55%, var(--border-strong));
-  background: color-mix(in srgb, var(--surface-elevated) 90%, #fff5d7);
-  color: var(--text-primary);
+  border-radius: var(--radius-control);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  color: var(--button-text);
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
+  font-size: 0.875rem;
+}
+
+.degraded-action:hover {
+  background: var(--button-hover-bg);
 }
 
 .mobile-more-backdrop {
@@ -559,7 +569,7 @@ async function logout(): Promise<void> {
   border: 0;
   padding: 0;
   margin: 0;
-  background: rgba(15, 23, 42, 0.38);
+  background: rgb(17 24 39 / 60%);
   backdrop-filter: blur(4px);
   z-index: 39;
 }
@@ -572,15 +582,12 @@ async function logout(): Promise<void> {
   display: grid;
   gap: 0.85rem;
   padding: 1rem;
-  border-radius: 22px;
-  border: 1px solid color-mix(in srgb, var(--border-strong) 74%, transparent);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--surface-elevated) 96%, transparent),
-    color-mix(in srgb, var(--surface-1) 96%, transparent)
-  );
-  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--app-bg) 94%, transparent);
+  box-shadow: var(--shadow-lg);
   z-index: 40;
+  backdrop-filter: blur(8px);
 }
 
 .mobile-more-head {
@@ -605,8 +612,7 @@ async function logout(): Promise<void> {
 
 .mobile-more-item {
   padding: 0.78rem 0.8rem;
-  border: 1px solid color-mix(in srgb, var(--border-subtle) 92%, transparent);
-  background: color-mix(in srgb, var(--surface-1) 92%, transparent);
+  border: 1px solid transparent;
 }
 
 .mobile-more-label {
@@ -628,14 +634,9 @@ async function logout(): Promise<void> {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.28rem;
   padding: 0.35rem 0.45rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid color-mix(in srgb, var(--border-strong) 70%, transparent);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--surface-1) 82%, transparent),
-    color-mix(in srgb, var(--surface-elevated) 94%, transparent)
-  );
-  backdrop-filter: blur(18px);
-  box-shadow: 0 -18px 40px rgba(15, 23, 42, 0.18);
+  border-top: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface-1) 90%, transparent);
+  backdrop-filter: blur(8px);
   z-index: 38;
 }
 
@@ -643,7 +644,7 @@ async function logout(): Promise<void> {
   position: relative;
   min-height: var(--shell-mobile-nav-height);
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -660,19 +661,13 @@ async function logout(): Promise<void> {
 }
 
 .mobile-nav-item .icon {
-  width: 2rem;
-  height: 2rem;
-  flex-basis: 2rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-basis: 1.5rem;
 }
 
 .mobile-nav-item.active {
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
-}
-
-.mobile-nav-item.active .icon {
   color: var(--focus-ring);
-  background: color-mix(in srgb, var(--surface-2) 88%, var(--surface-elevated));
 }
 
 .mobile-nav-label {
@@ -691,13 +686,13 @@ async function logout(): Promise<void> {
   width: 0.52rem;
   height: 0.52rem;
   border-radius: 999px;
-  background: var(--warning-color, #b7791f);
+  background: var(--warning-color);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface-elevated) 92%, transparent);
 }
 
 @media (max-width: 900px) {
   .layout:not(.mobile-shell) {
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-columns: 5rem minmax(0, 1fr);
   }
 
   .brand {

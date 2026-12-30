@@ -51,7 +51,7 @@ function closeEditor(savedRails: HomeRailConfig[]): void {
         <div class="hero-grid">
           <div class="hero-copy">
             <p class="eyebrow">Home</p>
-            <h1>Your rails, now driven by saved scene filters.</h1>
+            <h1 class="app-page-title">Your rails, now driven by saved scene filters.</h1>
             <p class="lede">
               Keep the built-in favorites rails, mix in your local library, add custom catalog scene
               rails, and shape Home into a personal browsing screen instead of a fixed landing page.
@@ -59,17 +59,17 @@ function closeEditor(savedRails: HomeRailConfig[]): void {
             <div class="hero-actions app-action-row">
               <button
                 type="button"
-                class="hero-link secondary"
+                class="hero-link"
                 :disabled="!ready"
                 :aria-expanded="editorOpen"
                 @click="editorOpen = true"
               >
                 Customize Home
               </button>
-              <RouterLink class="hero-link" to="/performers">Find Favorite Performers</RouterLink>
-              <RouterLink class="hero-link secondary" to="/studios">
-                Find Favorite Studios
-              </RouterLink>
+              <RouterLink class="hero-link primary" to="/performers"
+                >Find Favorite Performers</RouterLink
+              >
+              <RouterLink class="hero-link" to="/studios"> Find Favorite Studios </RouterLink>
             </div>
           </div>
 
@@ -103,7 +103,7 @@ function closeEditor(savedRails: HomeRailConfig[]): void {
         </div>
         <div class="home-alert-actions app-action-row">
           <RouterLink class="hero-link" to="/settings/integrations">Repair integrations</RouterLink>
-          <RouterLink class="hero-link secondary" to="/settings/indexing">Open indexing</RouterLink>
+          <RouterLink class="hero-link" to="/settings/indexing">Open indexing</RouterLink>
         </div>
       </section>
 
@@ -158,11 +158,9 @@ function closeEditor(savedRails: HomeRailConfig[]): void {
             <p>{{ initialIndexingGuidance() }}</p>
             <div class="empty-links app-action-row">
               <RouterLink class="hero-link" to="/scenes">Browse Scenes</RouterLink>
-              <RouterLink class="hero-link secondary" to="/settings/indexing">
-                Open Indexing
-              </RouterLink>
-              <RouterLink class="hero-link secondary" to="/library">Browse Library</RouterLink>
-              <button type="button" class="hero-link secondary" @click="editorOpen = true">
+              <RouterLink class="hero-link" to="/settings/indexing"> Open Indexing </RouterLink>
+              <RouterLink class="hero-link" to="/library">Browse Library</RouterLink>
+              <button type="button" class="hero-link" @click="editorOpen = true">
                 Customize Home
               </button>
             </div>
@@ -176,23 +174,12 @@ function closeEditor(savedRails: HomeRailConfig[]): void {
 </template>
 
 <style scoped lang="scss">
+@use '../../shared/seerr';
 @use './home-styles' as home;
 
 .home-page {
   min-height: 100dvh;
   color: var(--text-primary);
-  background:
-    radial-gradient(
-      circle at top right,
-      color-mix(in srgb, var(--focus-ring) 22%, transparent),
-      transparent 32%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--app-bg) 84%, var(--surface-raised)) 0%,
-      color-mix(in srgb, var(--app-bg) 92%, var(--surface-2)) 25%,
-      var(--app-bg) 62%
-    );
 }
 
 h1,
@@ -202,28 +189,13 @@ p {
 }
 
 .hero-shell {
-  position: relative;
-  overflow: hidden;
-  border-radius: 22px;
-  border: 1px solid var(--surface-panel-hero-border);
-  background: var(--surface-panel-hero-background);
-  box-shadow: var(--surface-hero-shadow);
-}
-
-.hero-shell::before {
-  content: '';
-  position: absolute;
-  inset: auto -8% -22% auto;
-  width: 26rem;
-  height: 26rem;
-  border-radius: 50%;
-  background: var(--surface-hero-orb);
-  pointer-events: none;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--surface-panel-border);
+  background: var(--surface-panel-background);
+  box-shadow: var(--surface-panel-shadow);
 }
 
 .hero-grid {
-  position: relative;
-  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.82fr);
   gap: 1rem;
@@ -242,15 +214,9 @@ p {
   @include home.eyebrow;
 }
 
-.hero-copy h1 {
-  font-size: clamp(2rem, 5.3vw, 4.4rem);
-  line-height: 0.96;
-  text-wrap: balance;
-}
-
 .lede,
 .home-state p {
-  color: color-mix(in srgb, var(--text-primary) 78%, var(--text-muted));
+  color: var(--text-muted);
 }
 
 .hero-actions,
@@ -259,11 +225,11 @@ p {
 }
 
 .hero-link {
-  @include home.pill-button;
+  @include home.button;
 }
 
-.hero-link.secondary {
-  background: var(--surface-hero-button-secondary-background);
+.hero-link.primary {
+  @include seerr.primary;
 }
 
 .hero-facts {
@@ -276,11 +242,9 @@ p {
   display: grid;
   gap: 0.28rem;
   padding: 0.8rem 0.85rem;
-  border-radius: 16px;
-  border: 1px solid var(--surface-hero-glass-border);
-  background: var(--surface-hero-glass-background);
-  box-shadow: var(--surface-hero-glass-shadow);
-  backdrop-filter: blur(12px);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--surface-panel-muted-border);
+  background: var(--surface-panel-muted-background);
 }
 
 .fact-card strong {
@@ -294,13 +258,11 @@ p {
 
 .home-state {
   margin-top: 1rem;
-  --app-state-radius: 18px;
   --app-state-padding: 1rem;
 }
 
 .home-alert {
   margin-top: 1rem;
-  --app-alert-radius: 8px;
 }
 
 .home-alert p:last-child {
