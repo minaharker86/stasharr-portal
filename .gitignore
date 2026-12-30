@@ -1,11 +1,9 @@
-# Angular specific
+# Build output
 /dist/
 /out-tsc/
 /tmp/
 /coverage/
 /e2e/test-output/
-/.angular/
-.angular/
 
 # Node modules and dependency files
 /node_modules/
@@ -25,12 +23,8 @@
 /.dev/media/*
 !/.dev/media/.gitkeep
 
-# Web app reference screenshots
+# Web app screenshots
 /.dev/screenshots/
-
-# Angular CLI and build artefacts
-/.angular-cli.json
-/.ng/
 
 # TypeScript cache
 *.tsbuildinfo

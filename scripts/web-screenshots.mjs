@@ -1,5 +1,5 @@
 // Takes screenshots of a production build of the web app, using made-up data.
-// Use it to compare two builds, for example before and after a UI migration.
+// Use it to compare two builds, for example before and after a style change.
 //
 //   node scripts/web-screenshots.mjs [--dist <build folder>] [--out <folder>] [--only <name>,<name>]
 //
@@ -18,7 +18,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const { values: options } = parseArgs({
   options: {
     dist: { type: 'string', default: join(root, 'apps/sp-web/dist/sp-web/browser') },
-    out: { type: 'string', default: join(root, '.dev/screenshots/angular') },
+    out: { type: 'string', default: join(root, '.dev/screenshots/current') },
     only: { type: 'string' },
   },
 });
