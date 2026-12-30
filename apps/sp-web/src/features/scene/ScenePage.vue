@@ -39,7 +39,7 @@ const {
   'Failed to load scene details from the API.',
 );
 
-const requested = shallowRef<SceneRequestContext | null>(null);
+const requested = shallowRef<SceneRequestContext[]>([]);
 
 // --- Favorites ---
 
@@ -250,7 +250,7 @@ const shownDescription = computed(() =>
                   type="button"
                   class="request-button"
                   label="Request in Whisparr"
-                  @click="requested = scene"
+                  @click="requested = [scene]"
                 />
               </div>
 
@@ -359,7 +359,7 @@ const shownDescription = computed(() =>
         </div>
       </template>
 
-      <SceneRequestDialog v-model:scene="requested" @submitted="reload" />
+      <SceneRequestDialog v-model:scenes="requested" @submitted="reload" />
     </main>
   </div>
 </template>

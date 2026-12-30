@@ -21,7 +21,7 @@ const runtimeHealth = useRuntimeHealthStore();
 const { rails, ready, contents, error, reload, show, markRequested } = useHomeRails();
 
 const editorOpen = ref(false);
-const requestedScene = shallowRef<SceneRequestContext | null>(null);
+const requestedScenes = shallowRef<SceneRequestContext[]>([]);
 
 const enabledRails = computed(() => rails.value.filter((rail) => rail.enabled));
 const customRailCount = computed(() => rails.value.filter(({ kind }) => kind === 'CUSTOM').length);
@@ -132,7 +132,7 @@ function closeEditor(savedRails: HomeRailConfig[]): void {
             :key="rail.id"
             :rail="rail"
             :content="content"
-            @request="requestedScene = $event"
+            @request="requestedScenes = [$event]"
           />
         </div>
         <template v-else-if="!error">
@@ -168,7 +168,7 @@ function closeEditor(savedRails: HomeRailConfig[]): void {
         </template>
       </template>
 
-      <SceneRequestDialog v-model:scene="requestedScene" @submitted="markRequested" />
+      <SceneRequestDialog v-model:scenes="requestedScenes" @submitted="markRequested" />
     </main>
   </div>
 </template>

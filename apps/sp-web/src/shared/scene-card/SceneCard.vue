@@ -17,6 +17,8 @@ export interface SceneCardItem extends SceneCardShellItem {
 const {
   item,
   requestable = false,
+  selectable = false,
+  selected = false,
   variant = 'default',
   link,
   studioFilterPage = null,
@@ -27,6 +29,9 @@ const {
   item: SceneCardItem;
   /** Shows the Request button instead of the status. */
   requestable?: boolean;
+  /** Shows a checkbox for choosing several scenes. */
+  selectable?: boolean;
+  selected?: boolean;
   variant?: 'default' | 'rail';
   link: CardLinkTarget;
   /** The page that the studio badge opens, filtered by that studio. */
@@ -36,7 +41,10 @@ const {
   footerBadge?: string | null;
 }>();
 
-const emit = defineEmits<{ request: [scene: SceneRequestContext] }>();
+const emit = defineEmits<{
+  request: [scene: SceneRequestContext];
+  'update:selected': [selected: boolean];
+}>();
 
 const statusIcon = computed(() =>
   item.status && item.status.state !== 'NOT_REQUESTED' ? item.status : null,
@@ -64,6 +72,7 @@ function requestScene(): void {
       'scene-card',
       {
         'scene-card-variant-rail': variant === 'rail',
+        'is-selected': selected,
       },
     ]"
     :item="item"
@@ -72,6 +81,17 @@ function requestScene(): void {
     :studio-link="studioLink"
     :studio-link-label="`Filter ${studioFilterPage} by studio ${item.studio}`"
   >
+    <template v-if="selectable" #topLeft>
+      <label class="scene-select">
+        <input
+          type="checkbox"
+          :checked="selected"
+          :aria-label="`Select ${item.title}`"
+          @change="emit('update:selected', ($event.target as HTMLInputElement).checked)"
+        />
+      </label>
+    </template>
+
     <template v-if="statusIcon || topBadges.length > 0" #topRight>
       <SceneStatusBadge v-if="statusIcon" class="status-icon" :status="statusIcon" mode="icon" />
       <span v-for="badge in topBadges" :key="badge" class="top-badge">{{ badge }}</span>
@@ -142,6 +162,31 @@ h2,
 h3,
 p {
   margin: 0;
+}
+
+.is-selected :deep(.media) {
+  outline: 2px solid var(--focus-ring);
+}
+
+// Reaches into the corner of the card, so that a near miss does not open the scene.
+.scene-select {
+  display: grid;
+  margin: -0.55rem;
+  padding: 0.55rem;
+  cursor: pointer;
+}
+
+.scene-select input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--indigo-500);
+  cursor: pointer;
+}
+
+.scene-select input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .status-icon {

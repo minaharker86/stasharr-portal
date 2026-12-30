@@ -48,6 +48,7 @@ const PAGES = [
   { name: 'scenes-error', path: '/scenes', state: 'error' },
   { name: 'scenes-degraded', path: '/scenes', state: 'degraded' },
   { name: 'scene', path: '/scene/scene-1' },
+  { name: 'scenes-selected', path: '/scenes', click: '.scene-select input', fixed: true },
   { name: 'request-dialog', path: '/scenes', click: '.request-cta', fixed: true },
   { name: 'studio-dialog', path: '/scenes?studio=studio-1', fixed: true },
   { name: 'acquisition', path: '/acquisition' },

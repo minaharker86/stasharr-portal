@@ -17,18 +17,19 @@ import { useStudioDialog } from '../studio-dialog/use-studio-dialog';
 const OVERLAY_CLASS = 'app-overlay-panel app-overlay-panel--comfortable';
 const BREAKPOINTS = { '960px': '94vw', '640px': '98vw' };
 
-/** The scene to request. The dialog is open while there is one. */
-const scene = defineModel<SceneRequestContext | null>('scene', { required: true });
+/** The scenes to request, all with the same options. The dialog is open while there are any. */
+const scenes = defineModel<SceneRequestContext[]>('scenes', { required: true });
+/** Emitted for each scene as soon as it has been requested. */
 const emit = defineEmits<{ submitted: [sceneId: string] }>();
 const notifications = useNotifications();
 const { studioId: openStudioId } = useStudioDialog();
 
 /** Stays set while the dialog fades out. */
-const shownScene = shallowRef(scene.value);
+const shownScenes = shallowRef(scenes.value);
+const isBulk = computed(() => shownScenes.value.length > 1);
 const options = shallowRef<SceneRequestOptions | null>(null);
 const optionsError = ref<string | null>(null);
 const submitting = ref(false);
-const submitError = ref<string | null>(null);
 const showErrors = ref(false);
 const form = reactive({
   monitored: true,
@@ -38,6 +39,50 @@ const form = reactive({
   tags: [] as number[],
 });
 let optionsRequest: AbortController | null = null;
+let unmounted = false;
+
+/** Scenes that no request was sent for yet. */
+const untried = shallowRef<SceneRequestContext[]>([]);
+const failures = shallowRef<{ scene: SceneRequestContext; message: string }[]>([]);
+/**
+ * What the next submit sends. Failed scenes wait for the others, because sending one again can
+ * override an exclusion in Whisparr and has to be a separate choice.
+ */
+const pending = computed(() =>
+  untried.value.length > 0 ? untried.value : failures.value.map(({ scene }) => scene),
+);
+const requestedCount = ref(0);
+const batchSize = ref(0);
+const attempted = ref(0);
+const stopping = ref(false);
+
+const submitLabel = computed(() => {
+  if (submitting.value) {
+    return 'Submitting...';
+  }
+  if (!isBulk.value) {
+    return 'Submit Request';
+  }
+  if (untried.value.length === 0) {
+    return `Retry Failed (${failures.value.length})`;
+  }
+  return untried.value.length === shownScenes.value.length
+    ? `Request ${untried.value.length} Scenes`
+    : `Request Remaining (${untried.value.length})`;
+});
+/** How far a request for several scenes has come. */
+const progress = computed(() => {
+  if (!isBulk.value) {
+    return '';
+  }
+  if (submitting.value) {
+    const current = Math.min(attempted.value + 1, batchSize.value);
+    return `Requesting ${current} of ${batchSize.value}`;
+  }
+  return requestedCount.value > 0 || failures.value.length > 0
+    ? `${requestedCount.value} of ${shownScenes.value.length} scenes requested`
+    : '';
+});
 
 const rootFolders = computed(() =>
   (options.value?.rootFolders ?? []).map(({ path, accessible }) => ({
@@ -65,10 +110,20 @@ const qualityProfileError = computed(() => {
     : 'Whisparr has no quality profile. Add one there, then open this dialog again.';
 });
 
-watch(scene, (next) => {
-  shownScene.value = next ?? shownScene.value;
-});
-watch(() => scene.value?.id, loadOptions, { immediate: true });
+watch(
+  scenes,
+  (next) => {
+    if (next.length > 0) {
+      shownScenes.value = next;
+      untried.value = next;
+      failures.value = [];
+      requestedCount.value = 0;
+    }
+    // The options are the same for every scene.
+    void loadOptions(next[0]?.id);
+  },
+  { immediate: true },
+);
 onScopeDispose(() => optionsRequest?.abort());
 
 async function loadOptions(sceneId: string | undefined): Promise<void> {
@@ -80,7 +135,6 @@ async function loadOptions(sceneId: string | undefined): Promise<void> {
   const request = (optionsRequest = new AbortController());
   options.value = null;
   optionsError.value = null;
-  submitError.value = null;
   showErrors.value = false;
   try {
     const loaded = await getSceneRequestOptions(sceneId, request.signal);
@@ -111,37 +165,72 @@ function keepPageLocked(): void {
     blockBodyScroll();
   }
 }
-onUnmounted(keepPageLocked);
+onUnmounted(() => {
+  unmounted = true;
+  stopping.value = true;
+  keepPageLocked();
+});
 
 function close(): void {
   if (!submitting.value) {
-    scene.value = null;
+    scenes.value = [];
   }
 }
 
+/**
+ * Requests the scenes one after the other. Whisparr can also add several at once, but then a scene
+ * that it refuses stops all of them.
+ */
 async function submit(): Promise<void> {
-  const sceneId = scene.value?.id;
-  if (submitting.value || !sceneId) {
+  const batch = pending.value;
+  if (submitting.value || batch.length === 0) {
     return;
   }
 
-  submitError.value = null;
   showErrors.value = true;
   const { qualityProfileId } = form;
   if (rootFolderError.value || !qualityProfileId) {
     return;
   }
 
+  const payload = { ...form, qualityProfileId, tags: [...form.tags] };
+  const batchIds = new Set(batch.map(({ id }) => id));
+  failures.value = failures.value.filter((failure) => !batchIds.has(failure.scene.id));
+  batchSize.value = batch.length;
+  attempted.value = 0;
+  stopping.value = false;
   submitting.value = true;
-  try {
-    await submitSceneRequest(sceneId, { ...form, qualityProfileId });
-    notifications.success('Scene request submitted to Whisparr', 'Track progress on Acquisition.');
-    emit('submitted', sceneId);
-    scene.value = null;
-  } catch (error) {
-    submitError.value = apiErrorMessage(error, 'Failed to submit request to the API.');
-  } finally {
-    submitting.value = false;
+  for (const scene of batch) {
+    try {
+      await submitSceneRequest(scene.id, payload);
+      requestedCount.value += 1;
+      emit('submitted', scene.id);
+    } catch (error) {
+      const message = apiErrorMessage(error, 'Failed to submit request to the API.');
+      failures.value = [...failures.value, { scene, message }];
+    }
+    attempted.value += 1;
+    if (stopping.value) {
+      break;
+    }
+  }
+  untried.value = batch.slice(attempted.value);
+  submitting.value = false;
+
+  if (pending.value.length === 0) {
+    notifications.success(
+      isBulk.value
+        ? `${requestedCount.value} scene requests submitted to Whisparr`
+        : 'Scene request submitted to Whisparr',
+      'Track progress on Acquisition.',
+    );
+    scenes.value = [];
+  } else if (unmounted) {
+    // The dialog can no longer show what is missing.
+    notifications.info(
+      `${requestedCount.value} of ${shownScenes.value.length} scene requests submitted`,
+      'The rest were not requested.',
+    );
   }
 }
 </script>
@@ -149,7 +238,7 @@ async function submit(): Promise<void> {
 <template>
   <div class="request-dialog-host">
     <Dialog
-      :visible="!!scene"
+      :visible="scenes.length > 0"
       class="request-dialog"
       aria-labelledby="request-dialog-title"
       append-to="self"
@@ -166,9 +255,9 @@ async function submit(): Promise<void> {
     >
       <div class="request-modal-shell">
         <div
-          v-if="shownScene?.imageUrl"
+          v-if="shownScenes[0]?.imageUrl"
           class="request-modal-art"
-          :style="{ backgroundImage: `url(${JSON.stringify(shownScene.imageUrl)})` }"
+          :style="{ backgroundImage: `url(${JSON.stringify(shownScenes[0].imageUrl)})` }"
           aria-hidden="true"
         ></div>
         <div class="request-modal-shade" aria-hidden="true"></div>
@@ -177,7 +266,8 @@ async function submit(): Promise<void> {
           <header class="request-modal-header">
             <div>
               <h2 id="request-dialog-title">Request in Whisparr</h2>
-              <p v-if="shownScene?.title">{{ shownScene.title }}</p>
+              <p v-if="isBulk">{{ shownScenes.length }} scenes, all with the options below</p>
+              <p v-else-if="shownScenes[0]?.title">{{ shownScenes[0].title }}</p>
             </div>
             <Button
               class="close-modal"
@@ -281,17 +371,30 @@ async function submit(): Promise<void> {
                 />
               </div>
 
-              <Message v-if="submitError" severity="error" class="app-inline-message">
-                {{ submitError }}
+              <p v-if="isBulk" class="request-progress" role="status">{{ progress }}</p>
+
+              <Message v-if="failures.length > 0" severity="error" class="app-inline-message">
+                <ul v-if="isBulk" class="request-failures">
+                  <li v-for="{ scene, message } in failures" :key="scene.id">
+                    <strong>{{ scene.title }}</strong
+                    >: {{ message }}
+                  </li>
+                </ul>
+                <template v-else>{{ failures[0]?.message }}</template>
               </Message>
 
               <div class="request-actions">
+                <Button type="submit" :disabled="submitting" :label="submitLabel" />
                 <Button
-                  type="submit"
-                  :disabled="submitting"
-                  :label="submitting ? 'Submitting...' : 'Submit Request'"
+                  v-if="isBulk && submitting"
+                  class="secondary"
+                  text
+                  :label="stopping ? 'Stopping...' : 'Stop'"
+                  :disabled="stopping"
+                  @click="stopping = true"
                 />
                 <Button
+                  v-else
                   class="secondary"
                   text
                   label="Cancel"
@@ -417,6 +520,22 @@ async function submit(): Promise<void> {
   gap: 0.45rem;
   font-size: 0.82rem;
   color: var(--media-dialog-muted-text);
+}
+
+.request-progress {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--media-dialog-muted-text);
+}
+
+.request-progress:empty {
+  display: none;
+}
+
+.request-failures {
+  margin: 0;
+  padding-left: 1.1rem;
+  overflow-wrap: anywhere;
 }
 
 .request-actions {
