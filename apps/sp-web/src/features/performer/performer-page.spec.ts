@@ -77,6 +77,13 @@ describe('performer page', () => {
     );
   });
 
+  it('offers to request several scenes', async () => {
+    const { wrapper } = await open();
+    await wrapper.get('.scene-select input').setValue(true);
+    expect(wrapper.get('.selection-count').text()).toBe('1 scene selected');
+    expect(wrapper.find('.selection-request').exists()).toBe(true);
+  });
+
   it('shows the pictures one after another', async () => {
     const images = ['a', 'b'].map((id) => ({
       id,

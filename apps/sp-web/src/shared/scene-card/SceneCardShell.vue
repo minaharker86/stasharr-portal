@@ -27,6 +27,7 @@ const {
 
 defineSlots<{
   placeholder?(): unknown;
+  topLeft?(): unknown;
   topRight?(): unknown;
   mediaFooter?(): unknown;
   body?(): unknown;
@@ -54,7 +55,9 @@ const hasStudio = computed(() => Boolean(item.studioImageUrl || item.studio));
           <slot name="placeholder" />
         </div>
 
-        <div v-if="hasStudio || $slots.topRight" class="media-top">
+        <div v-if="hasStudio || $slots.topLeft || $slots.topRight" class="media-top">
+          <div v-if="$slots.topLeft" class="media-top-left"><slot name="topLeft" /></div>
+
           <component
             :is="studioLink ? CardLink : 'div'"
             v-if="hasStudio"
@@ -159,12 +162,16 @@ const hasStudio = computed(() => Boolean(item.studioImageUrl || item.studio));
   position: absolute;
   inset: 0 0 auto;
   display: flex;
-  justify-content: space-between;
   align-items: start;
   gap: var(--scene-card-top-gap);
   padding: var(--scene-card-top-padding);
   z-index: 2;
   pointer-events: none;
+}
+
+.media-top-left {
+  flex: none;
+  pointer-events: auto;
 }
 
 .media-top-right {
