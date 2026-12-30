@@ -90,6 +90,9 @@ services:
       # NODE_OPTIONS: --no-network-family-autoselection
       # Optional: set to true when serving Stasharr over HTTPS.
       SESSION_COOKIE_SECURE: "false"
+      # Set to 1 behind one reverse proxy, so that Stasharr sees the address of each visitor.
+      # Leave it at 0 without a proxy.
+      TRUST_PROXY: "0"
     ports:
       # Change the left side if port 3000 is already in use on the host.
       - "3000:3000"
@@ -122,6 +125,47 @@ Tag guidance:
 - `latest` is the newest stable release and the recommended default.
 - `vX.Y.Z` pins an exact release.
 - `edge` follows unreleased builds from `main` and is meant for early adopters.
+
+## Behind A Reverse Proxy
+
+Stasharr is made for a home network. To open it from the internet, put it behind a reverse proxy with HTTPS:
+
+1. Create the admin account before you open Stasharr to the internet. Until it exists, the first visitor can create it.
+2. Change these values of the `app` service in `compose.yaml`, then run `docker compose up -d`:
+
+   ```yaml
+   environment:
+     SESSION_COOKIE_SECURE: "true"
+     TRUST_PROXY: "1"
+   ports:
+     # Only the proxy on this machine can connect.
+     - "127.0.0.1:3000:3000"
+   ```
+
+3. Point the proxy at Stasharr. For nginx on the same machine:
+
+   ```nginx
+   server {
+     listen 443 ssl;
+     server_name stasharr.example.com;
+     ssl_certificate     /path/to/fullchain.pem;
+     ssl_certificate_key /path/to/privkey.pem;
+
+     location / {
+       proxy_pass http://127.0.0.1:3000;
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+     }
+   }
+   ```
+
+If the proxy is a container, remove `ports` instead and put both containers on the same Docker network. Then use `http://app:3000` as the address in the proxy.
+
+- With `SESSION_COOKIE_SECURE: "true"`, you can only sign in over HTTPS.
+- `TRUST_PROXY` is the number of proxies in front of Stasharr, or their addresses separated by commas. Only set it when visitors cannot reach Stasharr without the proxy. They could otherwise fake their address and avoid the login limit.
+- Without `TRUST_PROXY`, all visitors share one login limit, so a stranger can keep you from signing in.
+- Other sites cannot show Stasharr in a frame, which includes dashboards on another address.
 
 ## Updating
 

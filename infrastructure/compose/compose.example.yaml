@@ -42,6 +42,9 @@ services:
       # NODE_OPTIONS: --no-network-family-autoselection
       # Optional: set to true when serving Stasharr over HTTPS.
       SESSION_COOKIE_SECURE: "false"
+      # Set to 1 behind one reverse proxy, so that Stasharr sees the address of each visitor.
+      # Leave it at 0 without a proxy.
+      TRUST_PROXY: "0"
     ports:
       # Change the left side if port 3000 is already in use on the host.
       - "3000:3000"
