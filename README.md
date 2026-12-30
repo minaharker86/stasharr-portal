@@ -20,7 +20,7 @@ Added since upstream `0.2.0`:
 - Request several scenes at once from the Scenes, studio, and performer pages.
 - Request new releases of a studio automatically, up to a daily limit that you choose.
 - Search scenes by title, across the catalog or within a studio.
-- Browse studios as an endless scroll, a grid, or a table.
+- Browse scenes, performers, and studios as an endless scroll, a grid, or a table.
 - See how many scenes each studio has. Studios without scenes are hidden by default.
 - Open a scene, a studio, or a performer in a dialog without losing your place on the current page.
 - See each Home rail as soon as it loads, instead of waiting for the slowest one.

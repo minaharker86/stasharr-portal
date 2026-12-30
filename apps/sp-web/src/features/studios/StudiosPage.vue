@@ -1,200 +1,97 @@
 <script setup lang="ts">
-import Paginator from 'primevue/paginator';
-import SelectButton from 'primevue/selectbutton';
 import ToggleSwitch from 'primevue/toggleswitch';
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { favoriteStudio, getStudiosFeed } from '../../core/api/discover.api';
 import type { StudioFeedItem } from '../../core/api/discover.types';
-import {
-  useStudiosDisplayStore,
-  type StudiosDisplayMode,
-} from '../../core/preferences/studios-display.store';
+import { useStudiosDisplayStore } from '../../core/preferences/studios-display.store';
 import FavoriteButton from '../../shared/favorites/FavoriteButton.vue';
 import { useFavoriteToggle } from '../../shared/favorites/use-favorite-toggle';
 import FeedView from '../../shared/feed/FeedView.vue';
-import { useInfiniteFeed } from '../../shared/feed/use-infinite-feed';
-import { usePagedList } from '../../shared/feed/use-paged-list';
 import DirectoryControls from '../../shared/filters/DirectoryControls.vue';
 import { DIRECTORY_DEFAULTS } from '../../shared/filters/directory-filters';
 import { useTextFilter } from '../../shared/filters/use-text-filter';
+import DisplayToggle from '../../shared/list-display/DisplayToggle.vue';
+import ListPaginator from '../../shared/list-display/ListPaginator.vue';
+import ListTable from '../../shared/list-display/ListTable.vue';
+import SortHeader from '../../shared/list-display/SortHeader.vue';
+import { useDisplayedList } from '../../shared/list-display/use-displayed-list';
 import { chooseWith, useRouteFilters } from '../../shared/route-query';
 import StudioLink from '../../shared/studio-dialog/StudioLink.vue';
 import { useStudioFavoritesStore } from '../../shared/studio-dialog/studio-favorites.store';
-import { DISPLAY_OPTIONS, SORT_OPTIONS, parseStudioListFilters } from './studio-list-filters';
+import { SORT_OPTIONS, parseStudioListFilters } from './studio-list-filters';
 
-const FEED_PAGE_SIZE = 24;
-const TABLE_ROWS = 25;
-const GRID_ROWS = 3;
-const GRID_MIN_CARD_WIDTH_PX = 220;
-const GRID_GAP_PX = 12;
+const CARD_WIDTH_PX = 220;
 const SINGLE_COLUMN_VIEWPORT_PX = 600;
 const CHILD_PREVIEW_COUNT = 3;
-const FEED_ERROR = 'Failed to load studios feed from the API.';
 
-// --- Filters ---
-
-const { filters, update } = useRouteFilters(parseStudioListFilters);
-/** Every filter starts again at the first page. */
-const updateFilters: typeof update = (changes, options) =>
-  update({ ...changes, page: null }, options);
-const choose = chooseWith(updateFilters, DIRECTORY_DEFAULTS);
-const nameInput = useTextFilter(
-  () => filters.value.feed.name,
-  (name) => void updateFilters({ q: name || null }, { replace: true }),
-);
-
-function sortByName(): void {
-  const { sort, direction } = filters.value.feed;
-  if (sort === 'NAME') {
-    choose('dir', direction === 'ASC' ? 'DESC' : 'ASC');
-  } else {
-    choose('sort', 'NAME');
-  }
-}
-
-const nameOrder = computed(() => {
-  const { sort, direction } = filters.value.feed;
-  if (sort !== 'NAME') {
-    return { aria: 'none', icon: 'pi pi-sort-alt' } as const;
-  }
-  return direction === 'ASC'
-    ? ({ aria: 'ascending', icon: 'pi pi-sort-amount-up-alt' } as const)
-    : ({ aria: 'descending', icon: 'pi pi-sort-amount-down-alt' } as const);
-});
-
-// --- Pages ---
-
+const { filters } = useRouteFilters(parseStudioListFilters);
 const display = useStudiosDisplayStore();
-const paged = computed(() => display.mode !== 'infinite');
-const columns = ref(1);
-const rowsPerPage = computed(() =>
-  display.mode === 'grid' ? columns.value * GRID_ROWS : TABLE_ROWS,
-);
-/** The page until the address has it too, so that a change of the layout loads only once. */
-const pendingPage = ref<number | null>(null);
-const currentPage = computed(() => pendingPage.value ?? filters.value.page);
-
-async function changeLayout(change: () => void, page: number): Promise<void> {
-  pendingPage.value = page;
-  change();
-  await goToPage(page, { replace: true });
-  pendingPage.value = null;
-}
-
-function setHideEmpty(hideEmpty: boolean): void {
-  void changeLayout(() => display.setHideEmpty(hideEmpty), 1);
-}
-
-function goToPage(page: number, options?: { replace: boolean }): Promise<void> {
-  return update({ page: page > 1 ? String(page) : null }, options);
-}
-
-function setDisplay(mode: StudiosDisplayMode): void {
-  void changeLayout(() => display.setMode(mode), 1);
-}
-
-// The controls are as wide as the grid, and they are there before the studios.
-const controls = useTemplateRef<{ $el: HTMLElement }>('controls');
-const resizeObserver = new ResizeObserver(() => {
-  const next = measureColumns();
-  if (next === columns.value) {
-    return;
-  }
-  const firstStudio = (currentPage.value - 1) * rowsPerPage.value;
-  if (display.mode === 'grid') {
-    // Stay on the page with the studio that was the first one before.
-    void changeLayout(
-      () => (columns.value = next),
-      Math.floor(firstStudio / (next * GRID_ROWS)) + 1,
-    );
-  } else {
-    columns.value = next;
-  }
-});
-
-function measureColumns(): number {
-  if (window.innerWidth <= SINGLE_COLUMN_VIEWPORT_PX) {
-    return 1;
-  }
-  const width = controls.value?.$el.offsetWidth ?? 0;
-  return Math.max(1, Math.floor((width + GRID_GAP_PX) / (GRID_MIN_CARD_WIDTH_PX + GRID_GAP_PX)));
-}
 
 // --- Studios ---
 
-const query = computed(() => ({ ...filters.value.feed, hideEmpty: display.hideEmpty }));
+const query = computed(() => ({ ...filters.value, hideEmpty: display.hideEmpty }));
 const sceneCountsReady = ref(true);
+const controls = useTemplateRef<{ $el: HTMLElement }>('controls');
 
-async function loadStudios(page: number, perPage: number, signal: AbortSignal) {
-  const response = await getStudiosFeed(page, perPage, query.value, signal);
-  if (!signal.aborted) {
-    sceneCountsReady.value = response.sceneCountsReady;
-  }
-  return response;
+const {
+  mode,
+  setMode,
+  paged,
+  gridStyle,
+  rowsPerPage,
+  currentPage,
+  goToPage,
+  changeLayout,
+  updateFilters,
+  list,
+  items,
+  total,
+  loading,
+  error,
+  reload,
+  patchItem,
+} = useDisplayedList<StudioFeedItem>({
+  list: 'studios',
+  query: () => query.value,
+  async load(page, perPage, signal) {
+    const response = await getStudiosFeed(page, perPage, query.value, signal);
+    if (!signal.aborted) {
+      sceneCountsReady.value = response.sceneCountsReady;
+    }
+    return response;
+  },
+  errorMessages: {
+    first: 'Failed to load studios feed from the API.',
+    more: 'Failed to load more studios.',
+  },
+  gridWidthOf: () => controls.value?.$el,
+  minCardWidth: (viewport) => (viewport <= SINGLE_COLUMN_VIEWPORT_PX ? Infinity : CARD_WIDTH_PX),
+});
+
+function setHideEmpty(hideEmpty: boolean): void {
+  changeLayout(() => display.setHideEmpty(hideEmpty));
 }
 
-const feed = useInfiniteFeed<StudioFeedItem>({
-  load: (page, signal) => loadStudios(page, FEED_PAGE_SIZE, signal),
-  errorMessages: { first: FEED_ERROR, more: 'Failed to load more studios.' },
-});
-const pages = usePagedList<StudioFeedItem>({
-  load: loadStudios,
-  errorMessage: FEED_ERROR,
-  // Happens after removing a favorite, and with old links.
-  onPastEnd: (lastPage) => void goToPage(lastPage, { replace: true }),
-});
-const list = computed(() => (paged.value ? pages : feed));
-const items = computed(() => list.value.items.value);
-const total = computed(() => list.value.total.value);
-const loading = computed(() => list.value.loading.value);
-const error = computed(() => list.value.error.value);
+// --- Filters ---
 
-const showCurrentPage = () => void pages.show(currentPage.value, rowsPerPage.value);
-
-onMounted(() => {
-  // The number of studios on a page of the grid depends on its width.
-  columns.value = measureColumns();
-  resizeObserver.observe(controls.value!.$el);
-
-  watch(
-    [
-      () => JSON.stringify([display.mode, query.value]),
-      () => paged.value && currentPage.value,
-      () => paged.value && rowsPerPage.value,
-    ],
-    ([list], [previousList]) => {
-      if (list !== previousList) {
-        pages.clear();
-      }
-      if (paged.value) {
-        showCurrentPage();
-      } else {
-        feed.reload();
-      }
-    },
-    { immediate: true },
-  );
-});
-onBeforeUnmount(() => resizeObserver.disconnect());
+const choose = chooseWith(updateFilters, DIRECTORY_DEFAULTS);
+const nameInput = useTextFilter(
+  () => filters.value.name,
+  (name) => void updateFilters({ q: name || null }, { replace: true }),
+);
 
 // --- Favorites ---
 
-function setFavorite(id: string, isFavorite: boolean): void {
-  for (const { items: studios } of [feed, pages]) {
-    studios.value = studios.value.map((item) => (item.id === id ? { ...item, isFavorite } : item));
-  }
-}
+const setFavorite = (id: string, isFavorite: boolean) => patchItem(id, { isFavorite });
 
 const favorites = useFavoriteToggle({
   subject: 'Studio',
   save: favoriteStudio,
   onChanged(id, isFavorite) {
-    if (!filters.value.feed.favoritesOnly || isFavorite) {
+    if (!filters.value.favoritesOnly || isFavorite) {
       setFavorite(id, isFavorite);
-    } else if (paged.value) {
-      showCurrentPage();
     } else {
-      feed.reload();
+      reload();
     }
   },
 });
@@ -224,9 +121,9 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
       class="controls"
       subject="Studio"
       :sort-options="SORT_OPTIONS"
-      :sort="filters.feed.sort"
-      :direction="filters.feed.direction"
-      :favorites-only="filters.feed.favoritesOnly"
+      :sort="filters.sort"
+      :direction="filters.direction"
+      :favorites-only="filters.favoritesOnly"
       @update:sort="choose('sort', $event)"
       @update:direction="choose('dir', $event)"
       @update:favorites-only="updateFilters({ fav: $event ? '1' : null })"
@@ -245,15 +142,10 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
 
       <div class="control-field">
         <span id="studios-display-label" class="control-label">Display</span>
-        <SelectButton
-          class="display-toggle"
+        <DisplayToggle
           aria-labelledby="studios-display-label"
-          :options="DISPLAY_OPTIONS"
-          option-label="label"
-          option-value="value"
-          :allow-empty="false"
-          :model-value="display.mode"
-          @update:model-value="setDisplay"
+          :model-value="mode"
+          @update:model-value="setMode"
         />
       </div>
     </DirectoryControls>
@@ -278,83 +170,73 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
         </p>
       </template>
 
-      <div v-if="display.mode === 'table'" class="studio-table" :class="{ 'is-loading': loading }">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col" class="logo-column">Logo</th>
-              <th scope="col" :aria-sort="nameOrder.aria">
-                <button type="button" class="name-sort" @click="sortByName">
-                  Name <i :class="nameOrder.icon" aria-hidden="true"></i>
-                </button>
-              </th>
-              <th scope="col">Parent Studio</th>
-              <th scope="col" class="scenes-column">Scenes</th>
-              <th scope="col" class="actions-column">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="item in items" :key="item.id">
-              <td class="logo-column">
-                <img
-                  v-if="item.imageUrl"
-                  class="table-logo"
-                  :src="item.imageUrl"
-                  alt=""
-                  loading="lazy"
-                />
-                <div v-else class="table-logo placeholder" aria-hidden="true">
-                  {{ initial(item.name) }}
-                </div>
-              </td>
-              <td>
-                <StudioLink class="table-name" :studio-id="item.id">{{ item.name }}</StudioLink>
-              </td>
-              <td>
-                <StudioLink
-                  v-if="item.parentStudio"
-                  class="table-parent"
-                  :studio-id="item.parentStudio.id"
-                  >{{ item.parentStudio.name }}</StudioLink
-                >
-                <template v-else>—</template>
-              </td>
-              <td class="scenes-column">{{ item.sceneCount?.toLocaleString() ?? '—' }}</td>
-              <td class="actions-column">
-                <div class="table-actions">
-                  <FavoriteButton
-                    class="table-action"
-                    subject="studio"
-                    :name="item.name"
-                    :is-favorite="item.isFavorite"
-                    :busy="favorites.isBusy(item.id)"
-                    @click="favorites.toggle(item)"
-                  />
-                  <StudioLink
-                    class="table-action"
-                    :studio-id="item.id"
-                    :aria-label="`View studio ${item.name}`"
-                    title="View studio"
-                  >
-                    <i class="pi pi-eye" aria-hidden="true"></i>
-                  </StudioLink>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <ListTable v-if="mode === 'table'" class="studio-table" :loading="loading">
+        <template #head>
+          <tr>
+            <th scope="col" class="logo-column">Logo</th>
+            <SortHeader
+              value="NAME"
+              :sort="filters.sort"
+              :direction="filters.direction"
+              @choose="choose"
+            >
+              Name
+            </SortHeader>
+            <th scope="col">Parent Studio</th>
+            <th scope="col" class="number-column">Scenes</th>
+            <th scope="col" class="actions-column">Actions</th>
+          </tr>
+        </template>
+        <tr v-for="item in items" :key="item.id">
+          <td class="logo-column">
+            <img
+              v-if="item.imageUrl"
+              class="table-logo"
+              :src="item.imageUrl"
+              alt=""
+              loading="lazy"
+            />
+            <div v-else class="table-logo placeholder" aria-hidden="true">
+              {{ initial(item.name) }}
+            </div>
+          </td>
+          <td>
+            <StudioLink class="table-name" :studio-id="item.id">{{ item.name }}</StudioLink>
+          </td>
+          <td>
+            <StudioLink
+              v-if="item.parentStudio"
+              class="table-link"
+              :studio-id="item.parentStudio.id"
+              >{{ item.parentStudio.name }}</StudioLink
+            >
+            <template v-else>—</template>
+          </td>
+          <td class="number-column">{{ item.sceneCount?.toLocaleString() ?? '—' }}</td>
+          <td class="actions-column">
+            <div class="table-actions">
+              <FavoriteButton
+                class="table-action"
+                subject="studio"
+                :name="item.name"
+                :is-favorite="item.isFavorite"
+                :busy="favorites.isBusy(item.id)"
+                @click="favorites.toggle(item)"
+              />
+              <StudioLink
+                class="table-action"
+                :studio-id="item.id"
+                :aria-label="`View studio ${item.name}`"
+                title="View studio"
+              >
+                <i class="pi pi-eye" aria-hidden="true"></i>
+              </StudioLink>
+            </div>
+          </td>
+        </tr>
+      </ListTable>
 
-      <section
-        v-else
-        class="studio-grid"
-        :class="{ 'is-loading': loading }"
-        :style="
-          display.mode === 'grid'
-            ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }
-            : undefined
-        "
-      >
+      <section v-else class="studio-grid" :class="{ 'is-loading': loading }" :style="gridStyle">
         <article v-for="item in items" :key="item.id" class="studio-card">
           <StudioLink
             class="studio-link-stretch"
@@ -410,16 +292,12 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
         </article>
       </section>
 
-      <Paginator
+      <ListPaginator
         v-if="paged"
-        class="studio-paginator"
-        :first="(currentPage - 1) * rowsPerPage"
+        :page="currentPage"
         :rows="rowsPerPage"
-        :total-records="total"
-        :always-show="false"
-        template="CurrentPageReport FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink"
-        current-page-report-template="{first}–{last} of {totalRecords}"
-        @page="goToPage($event.page + 1)"
+        :total="total"
+        @update:page="goToPage"
       />
     </FeedView>
   </main>
@@ -567,71 +445,8 @@ header .state {
   opacity: 0.6;
 }
 
-.display-toggle {
-  --p-togglebutton-background: var(--surface-elevated);
-  --p-togglebutton-border-color: var(--border-strong);
-  --p-togglebutton-color: var(--text-muted);
-  --p-togglebutton-hover-background: var(--surface-elevated);
-  --p-togglebutton-hover-color: var(--text-primary);
-  --p-togglebutton-checked-background: var(--surface-elevated);
-  --p-togglebutton-checked-border-color: var(--border-strong);
-  --p-togglebutton-checked-color: var(--button-primary-text);
-  --p-togglebutton-content-checked-background: var(--button-primary-bg);
-}
-
-.display-toggle :deep(.p-togglebutton) {
-  height: 2.5rem;
-  font-size: 0.85rem;
-}
-
-.studio-table {
-  margin-top: 0.9rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-panel);
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--border-subtle);
-  text-align: left;
-}
-
-th {
-  background: var(--table-head-background);
-  font-weight: 600;
-  color: var(--table-head-text);
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-tbody tr {
-  background: var(--surface-1);
-}
-
-tbody tr:hover {
-  background: var(--surface-2);
-}
-
 .logo-column {
   width: 5.5rem;
-}
-
-.scenes-column {
-  width: 6.5rem;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.actions-column {
-  width: 6.5rem;
 }
 
 .table-logo {
@@ -648,75 +463,6 @@ tbody tr:hover {
   background: var(--surface-elevated);
   color: var(--text-muted);
   font-weight: 700;
-}
-
-.table-name {
-  color: var(--text-primary);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.table-parent {
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-.table-name:hover,
-.table-parent:hover {
-  text-decoration: underline;
-}
-
-.name-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.table-actions {
-  display: flex;
-  gap: 0.35rem;
-}
-
-.table-action {
-  @include seerr.button;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-}
-
-.table-action.is-favorite {
-  color: var(--warning-color);
-}
-
-.table-action:disabled {
-  opacity: 0.75;
-  cursor: wait;
-}
-
-.table-name:focus-visible,
-.table-parent:focus-visible,
-.name-sort:focus-visible,
-.table-action:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.studio-paginator {
-  --p-paginator-background: transparent;
-  --p-paginator-color: var(--text-primary);
-  --p-paginator-nav-button-color: var(--text-muted);
-  --p-paginator-nav-button-hover-background: var(--surface-raised);
-  --p-paginator-nav-button-hover-color: var(--text-primary);
-  --p-paginator-nav-button-selected-background: var(--button-primary-bg);
-  --p-paginator-nav-button-selected-color: var(--button-primary-text);
-  --p-paginator-current-page-report-color: var(--text-muted);
-  margin-top: 0.9rem;
 }
 
 @media (max-width: 600px) {

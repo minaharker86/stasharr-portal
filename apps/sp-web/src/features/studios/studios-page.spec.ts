@@ -146,7 +146,7 @@ describe('studios page', () => {
     const { wrapper, api, requests, url } = await open('/studios?page=2');
     expect(requests()).toEqual([[2, 25]]);
     expect(wrapper.get('th[aria-sort]').attributes('aria-sort')).toBe('ascending');
-    await click(wrapper, '.name-sort');
+    await click(wrapper, '.sort-button');
     expect(requests().slice(1)).toEqual([[1, 25]]);
     expect(api.callsTo(FEED).at(-1)!.params).toMatchObject({ sort: 'NAME', direction: 'DESC' });
     expect(url()).toBe('/studios?dir=DESC');
@@ -205,7 +205,7 @@ describe('studios page', () => {
       'GET /api/studios/parent': buildStudioDetails({ id: 'parent', name: 'Parent Co' }),
       'GET /api/scenes': buildScenesFeed([]),
     });
-    await click(wrapper, '.table-parent');
+    await click(wrapper, '.table-link');
     expect(url()).toBe('/studios?studio=parent');
     expect(document.querySelector('.studio-dialog')!.textContent).toContain('Parent Co');
     expect(requests()).toHaveLength(1);
@@ -214,7 +214,7 @@ describe('studios page', () => {
   it('hides empty studios until someone turns that off, and remembers it', async () => {
     window.localStorage.setItem(STORAGE_KEY, 'table');
     const { wrapper, api, requests, url } = await open('/studios?page=2');
-    expect(wrapper.get('td.scenes-column').text()).toBe((1026).toLocaleString());
+    expect(wrapper.get('td.number-column').text()).toBe((1026).toLocaleString());
     expect(String(api.callsTo(FEED)[0]!.params.hideEmpty)).toBe('true');
     expect(wrapper.find('.counts-pending').exists()).toBe(false);
     await wrapper.get('#studios-hide-empty').setValue(false);
