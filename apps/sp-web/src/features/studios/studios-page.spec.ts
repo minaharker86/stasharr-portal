@@ -211,25 +211,46 @@ describe('studios page', () => {
     expect(requests()).toHaveLength(1);
   });
 
-  it('shows the scene counts, hides empty studios from the first page and remembers it', async () => {
+  it('hides empty studios until someone turns that off, and remembers it', async () => {
     window.localStorage.setItem(STORAGE_KEY, 'table');
     const { wrapper, api, requests, url } = await open('/studios?page=2');
     expect(wrapper.get('td.scenes-column').text()).toBe((1026).toLocaleString());
-    expect(api.callsTo(FEED)[0]!.params).not.toHaveProperty('hideEmpty', 'true');
-    await wrapper.get('#studios-hide-empty').setValue(true);
+    expect(String(api.callsTo(FEED)[0]!.params.hideEmpty)).toBe('true');
+    expect(wrapper.find('.counts-pending').exists()).toBe(false);
+    await wrapper.get('#studios-hide-empty').setValue(false);
     await settle();
-    expect(window.localStorage.getItem(HIDE_EMPTY_KEY)).toBe('true');
+    expect(window.localStorage.getItem(HIDE_EMPTY_KEY)).toBe('false');
     expect(url()).toBe('/studios');
     expect(requests()).toEqual([
       [2, 25],
       [1, 25],
     ]);
-    expect(String(api.callsTo(FEED).at(-1)!.params.hideEmpty)).toBe('true');
-    expect(wrapper.find('.counts-pending').exists()).toBe(false);
+    expect(api.callsTo(FEED).at(-1)!.params).not.toHaveProperty('hideEmpty', 'true');
+  });
+
+  it('shows empty studios when that was chosen before', async () => {
+    window.localStorage.setItem(HIDE_EMPTY_KEY, 'false');
+    const { wrapper, api } = await open();
+    expect(wrapper.get<HTMLInputElement>('#studios-hide-empty').element.checked).toBe(false);
+    expect(api.callsTo(FEED)[0]!.params).not.toHaveProperty('hideEmpty', 'true');
+  });
+
+  it('offers to show an empty studio that the filters would find', async () => {
+    const { wrapper } = await open('/studios?q=quiet', {
+      [FEED]: (call: { params: Record<string, string> }) => {
+        const page = buildPage(call);
+        const hidden = String(call.params.hideEmpty) === 'true';
+        const items = hidden ? [] : [{ ...buildStudio(1), name: 'Quiet', sceneCount: 0 }];
+        return { ...page, items, total: items.length, hasMore: false };
+      },
+    });
+    expect(wrapper.text()).toContain('Studios without scenes are hidden.');
+    await click(wrapper, '.show-empty');
+    expect(firstName(wrapper)).toBe('Quiet');
+    expect(wrapper.find('.show-empty').exists()).toBe(false);
   });
 
   it('explains why empty studios are still there before the counts are ready', async () => {
-    window.localStorage.setItem(HIDE_EMPTY_KEY, 'true');
     const { wrapper, api } = await open('/studios', {
       [FEED]: (call: { params: Record<string, string> }) => {
         const page = buildPage(call);
@@ -238,6 +259,7 @@ describe('studios page', () => {
       },
     });
     expect(String(api.callsTo(FEED)[0]!.params.hideEmpty)).toBe('true');
+    expect(wrapper.find('.show-empty').exists()).toBe(false);
     expect(wrapper.get('.counts-pending').text()).toContain('still being collected');
     expect(wrapper.get('.studio-card').text()).not.toContain('Scenes:');
   });

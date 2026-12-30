@@ -270,6 +270,12 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
     >
       <template #empty>
         <p class="state">No studios are available for the current filters.</p>
+        <p v-if="display.hideEmpty && sceneCountsReady" class="empty-hidden">
+          Studios without scenes are hidden.
+          <button type="button" class="show-empty" @click="setHideEmpty(false)">
+            Show empty studios
+          </button>
+        </p>
       </template>
 
       <div v-if="display.mode === 'table'" class="studio-table" :class="{ 'is-loading': loading }">
@@ -453,6 +459,19 @@ header .state {
 
 .hide-empty-row label {
   cursor: pointer;
+}
+
+.empty-hidden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  color: var(--text-muted);
+}
+
+.show-empty {
+  @include seerr.button;
 }
 
 .counts-pending {
