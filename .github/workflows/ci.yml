@@ -49,6 +49,24 @@ jobs:
       - name: Build frontend
         run: pnpm --filter ./apps/sp-web build
 
+  audit:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          version: 10.32.0
+          run_install: false
+
+      # Lower levels are mostly in command line tools that the server does not run.
+      - name: Check for critical vulnerabilities
+        run: pnpm audit --prod --audit-level critical
+
   docker-build:
     name: Docker Build (${{ matrix.arch }})
     # The publish workflow builds the same image for release tags.
