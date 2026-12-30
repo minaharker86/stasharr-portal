@@ -1,6 +1,6 @@
 # Stasharr
 
-Stasharr is a self-hosted console that discovers scenes from a supported catalog provider, sends acquisitions to Whisparr, and validates availability against your local Stash library.
+Stasharr is a self-hosted console that discovers scenes from a supported catalog provider, sends acquisitions to Whisparr, and validates availability against your local Stash library. It's basically the [Seerr](https://github.com/seerr-team/seerr) component of the *arr stack. 
 
 > This is a modified version of [enymawse/stasharr-portal](https://github.com/enymawse/stasharr-portal), maintained separately since December 2026. Please report problems with this version here, not to the original project.
 
@@ -10,6 +10,22 @@ Stasharr is a self-hosted console that discovers scenes from a supported catalog
 [![Self-hosted](https://img.shields.io/badge/self--hosted-yes-0f766e?&style=for-the-badge)](#self-hosted-quick-start)
 [![Deploy: Docker Compose](https://img.shields.io/badge/deploy-Docker%20Compose-2496ED?logo=docker&logoColor=white&style=for-the-badge)](#self-hosted-quick-start)
 [![Auth: local admin](https://img.shields.io/badge/auth-local%20admin-475569?&style=for-the-badge)](#self-hosted-quick-start)
+
+## New In This Fork
+
+I decided to fork the original stasharr-portal repo because it looked like development had stopped and there were several usability improvements that I felt could be made.
+
+Added since upstream `0.2.0`:
+
+- Request several scenes at once from the Scenes, studio, and performer pages.
+- Search scenes by title, across the catalog or within a studio.
+- Browse studios as an endless scroll, a grid, or a table.
+- See how many scenes each studio has. Studios without scenes are hidden by default.
+- Open a studio in a dialog without losing your place on the current page.
+- See each Home rail as soon as it loads, instead of waiting for the slowest one.
+- Use a redesigned interface that matches the look of Seerr, in dark and light themes.
+- See which field is wrong, and why, when a form cannot be submitted.
+- Run on ARM as well as x86: images are published for `linux/arm64` and `linux/amd64`.
 
 ## What Stasharr Does
 
