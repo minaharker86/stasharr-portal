@@ -91,6 +91,7 @@ export interface PerformersFeedQuery extends DirectoryQuery<PerformerSort> {
 
 export interface StudiosFeedQuery extends DirectoryQuery<StudioFeedSort> {
   hideEmpty: boolean;
+  autoRequestOnly: boolean;
 }
 
 export function getPerformersFeed(
@@ -112,7 +113,7 @@ export function getPerformersFeed(
 export function getStudiosFeed(
   page: number,
   perPage: number,
-  { name, favoritesOnly, hideEmpty, ...query }: StudiosFeedQuery,
+  { name, favoritesOnly, hideEmpty, autoRequestOnly, ...query }: StudiosFeedQuery,
   signal?: AbortSignal,
 ): Promise<StudioFeedResponse> {
   const params = {
@@ -122,6 +123,7 @@ export function getStudiosFeed(
     name: name || null,
     favoritesOnly: favoritesOnly || null,
     hideEmpty: hideEmpty || null,
+    autoRequestOnly: autoRequestOnly || null,
   };
   return http.get('/api/studios', { params, signal });
 }

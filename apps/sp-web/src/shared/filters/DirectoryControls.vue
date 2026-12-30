@@ -50,11 +50,17 @@ const id = useId();
         </div>
       </div>
 
-      <div class="control-field favorites-field">
-        <span class="control-label">Favorites Only</span>
-        <div class="favorites-toggle-row">
-          <ToggleSwitch v-model="favoritesOnly" :input-id="`${id}-favorites`" />
-          <label class="favorites-toggle-label" :for="`${id}-favorites`">Show favorites only</label>
+      <slot name="after-sort"></slot>
+
+      <!-- With more toggles than this one, they share a row below the other controls. -->
+      <div class="control-field" :class="{ 'toggles-row': $slots.toggles }">
+        <span v-if="!$slots.toggles" class="control-label">Favorites Only</span>
+        <div class="toggles">
+          <div class="toggle">
+            <ToggleSwitch v-model="favoritesOnly" :input-id="`${id}-favorites`" />
+            <label :for="`${id}-favorites`">Show favorites only</label>
+          </div>
+          <slot name="toggles"></slot>
         </div>
       </div>
 
@@ -131,11 +137,21 @@ const id = useId();
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--focus-ring) 44%, transparent);
 }
 
-.favorites-field {
-  align-content: start;
+.toggles-row {
+  grid-column: 1 / -1;
+  margin-top: 0.15rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
 }
 
-.favorites-toggle-row {
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+}
+
+.toggle,
+.toggles :slotted(.toggle) {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -143,7 +159,8 @@ const id = useId();
   color: var(--text-primary);
 }
 
-.favorites-toggle-label {
+.toggle label,
+.toggles :slotted(.toggle) label {
   cursor: pointer;
 }
 

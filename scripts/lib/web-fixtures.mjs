@@ -55,6 +55,7 @@ const studio = (index) => ({
   parentStudio: index === 2 ? { id: 'studio-1', name: 'Studio 1' } : null,
   childStudios: index === 1 ? list(3, (n) => ({ id: `studio-${n + 1}`, name: `Studio ${n + 1}` })) : [],
   sceneCount: (index * 137) % 1500,
+  autoRequest: index % 4 === 1,
 });
 
 const sceneDetails = {

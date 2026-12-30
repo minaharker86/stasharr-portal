@@ -23,6 +23,8 @@ export interface StudioIndexQuery {
   direction: StashdbSortDirection;
   favoritesOnly: boolean;
   hideEmpty: boolean;
+  /** Only these studios. */
+  ids?: string[];
 }
 
 export type IndexedStudio = Omit<
@@ -108,6 +110,7 @@ export class StudioIndexService {
       ...(name ? { sortName: { contains: name.toLowerCase() } } : {}),
       ...(query.favoritesOnly ? { isFavorite: true } : {}),
       ...(query.hideEmpty ? { sceneCount: { gt: 0 } } : {}),
+      ...(query.ids ? { id: { in: query.ids } } : {}),
     };
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.studioIndex.count({ where }),

@@ -12,4 +12,6 @@ export interface StudioFeedItemDto {
   childStudios: StudioFeedChildDto[];
   /** Includes direct child studios. Null until the studio index is ready. */
   sceneCount: number | null;
+  /** New releases of this studio are requested automatically. */
+  autoRequest: boolean;
 }

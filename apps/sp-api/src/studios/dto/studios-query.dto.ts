@@ -65,4 +65,10 @@ export class StudiosQueryDto extends DiscoverQueryDto {
   @Transform(toBoolean)
   @IsBoolean()
   hideEmpty?: boolean;
+
+  /** Finds nothing until the studio index is ready. */
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  autoRequestOnly?: boolean;
 }

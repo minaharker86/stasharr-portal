@@ -1,12 +1,7 @@
 import type { CatalogProviderType } from './integrations.types';
 
 export type SceneStatusState =
-  | 'NOT_REQUESTED'
-  | 'REQUESTED'
-  | 'DOWNLOADING'
-  | 'IMPORT_PENDING'
-  | 'AVAILABLE'
-  | 'FAILED';
+  'NOT_REQUESTED' | 'REQUESTED' | 'DOWNLOADING' | 'IMPORT_PENDING' | 'AVAILABLE' | 'FAILED';
 
 export interface SceneStatus {
   state: SceneStatusState;
@@ -293,6 +288,8 @@ export interface StudioFeedItem {
   childStudios: StudioFeedChild[];
   /** Includes direct child studios. Null until the studio index is ready. */
   sceneCount: number | null;
+  /** New releases of this studio are requested automatically. */
+  autoRequest: boolean;
 }
 
 export interface StudioFeedResponse {
@@ -300,7 +297,10 @@ export interface StudioFeedResponse {
   page: number;
   perPage: number;
   hasMore: boolean;
-  /** False until the studio index is ready. Empty studios cannot be hidden before. */
+  /**
+   * False until the studio index is ready. Before that, empty studios cannot be hidden and
+   * studios with automatic requests cannot be found.
+   */
   sceneCountsReady: boolean;
   items: StudioFeedItem[];
 }
