@@ -28,6 +28,12 @@ export class MediaController {
     asset: Awaited<ReturnType<MediaService['getStashSceneScreenshot']>>,
     response: Response,
   ): void {
+    // Stash also serves SVG images, which could run scripts when opened directly.
+    response.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    );
+    response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Content-Type', asset.contentType ?? 'application/octet-stream');
     response.setHeader('Content-Length', asset.contentLength ?? String(asset.body.byteLength));
     if (asset.cacheControl) {
