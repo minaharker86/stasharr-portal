@@ -1,8 +1,9 @@
-import { onScopeDispose, ref, shallowRef } from 'vue';
+import { onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { getScenesFeed } from '../../core/api/discover.api';
 import { getHomeRailItems, getHomeRails } from '../../core/api/home.api';
 import type { HomeRailConfig, HomeRailItem } from '../../core/api/home.types';
 import { apiErrorMessage } from '../../core/api/http';
+import { useSceneChangesStore } from '../../shared/scene-dialog/scene-changes.store';
 
 export interface RailContent {
   items: HomeRailItem[];
@@ -61,6 +62,12 @@ export function useHomeRails() {
     });
     contents.value = Object.fromEntries(updated);
   }
+
+  const sceneChanges = useSceneChangesStore();
+  watch(
+    () => sceneChanges.lastRequest,
+    (change) => change && markRequested(change.sceneId),
+  );
 
   onScopeDispose(() => request?.abort());
   const reload = () => load(getHomeRails);

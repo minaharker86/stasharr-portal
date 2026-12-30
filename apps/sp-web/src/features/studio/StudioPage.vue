@@ -71,11 +71,17 @@ const reportedFavorites = useStudioFavoritesStore();
 const favorites = useFavoriteToggle({
   subject: 'Studio',
   save: favoriteStudio,
-  onChanged(id, isFavorite) {
-    studio.value = studio.value && { ...studio.value, isFavorite };
-    reportedFavorites.report(id, isFavorite);
-  },
+  onChanged: reportedFavorites.report,
 });
+// Also reported by a dialog above this page.
+watch(
+  () => reportedFavorites.lastChange,
+  (change) => {
+    if (change && studio.value?.id === change.id) {
+      studio.value = { ...studio.value, isFavorite: change.isFavorite };
+    }
+  },
+);
 
 const flagsOf = ({ deleted }: StudioDetails) =>
   deleted ? [{ label: 'Marked Deleted', warning: true }] : [];

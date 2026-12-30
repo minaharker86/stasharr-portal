@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch, type ShallowRef } from 'vue';
-import { useRoute } from 'vue-router';
 import {
   isSceneStatusRequestable,
   type DiscoverItem,
@@ -8,6 +7,7 @@ import {
 } from '../../core/api/discover.types';
 import FeedView from '../feed/FeedView.vue';
 import type { FeedState } from '../feed/use-infinite-feed';
+import { useSceneChangesStore } from '../scene-dialog/scene-changes.store';
 import SceneRequestDialog from '../scene-request/SceneRequestDialog.vue';
 import SceneCard from './SceneCard.vue';
 import SceneSelectionBar from './SceneSelectionBar.vue';
@@ -22,7 +22,6 @@ const { feed } = defineProps<{
 }>();
 const { items } = feed;
 
-const route = useRoute();
 const requestedScenes = shallowRef<SceneRequestContext[]>([]);
 
 const isRequestable = (item: CatalogScene) =>
@@ -66,6 +65,12 @@ function markRequested(sceneId: string): void {
     item.id === sceneId ? { ...item, requestable: false, status: { state: 'REQUESTED' } } : item,
   );
 }
+
+const sceneChanges = useSceneChangesStore();
+watch(
+  () => sceneChanges.lastRequest,
+  (request) => request && markRequested(request.sceneId),
+);
 </script>
 
 <template>
@@ -86,7 +91,7 @@ function markRequested(sceneId: string): void {
         :requestable="isRequestable(item)"
         :selectable="isRequestable(item)"
         :selected="isRequestable(item) && selectedIds.has(item.id)"
-        :link="{ to: { path: `/scene/${item.id}`, query: { returnTo: route.fullPath } } }"
+        :link="{ sceneId: item.id }"
         studio-filter-page="scenes"
         @request="requestedScenes = [$event]"
         @update:selected="select(item.id, $event)"

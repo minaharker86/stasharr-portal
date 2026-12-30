@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import Select from 'primevue/select';
 import { computed, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
 import {
   getLibraryScenes,
   searchLibraryStudios,
@@ -38,7 +37,6 @@ import {
 const PAGE_SIZE = 24;
 const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-const route = useRoute();
 const { filters, update } = useRouteFilters(parseLibraryFilters);
 const setup = useSetupStore();
 const runtimeHealth = useRuntimeHealthStore();
@@ -62,9 +60,7 @@ const { items, total, loading, error } = feed;
 watch(() => JSON.stringify(feedQuery.value), feed.reload, { immediate: true });
 
 const cardLink = ({ activeCatalogSceneId, viewUrl }: LibrarySceneItem): CardLinkTarget =>
-  activeCatalogSceneId
-    ? { to: { path: `/scene/${activeCatalogSceneId}`, query: { returnTo: route.fullPath } } }
-    : { href: viewUrl };
+  activeCatalogSceneId ? { sceneId: activeCatalogSceneId } : { href: viewUrl };
 
 // --- Filters ---
 

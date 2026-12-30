@@ -21,11 +21,13 @@ import { DETAIL_SORT_OPTIONS } from '../../shared/filters/scene-options';
 import SortDirectionButton from '../../shared/filters/SortDirectionButton.vue';
 import StudioNetworkPicker from '../../shared/filters/StudioNetworkPicker.vue';
 import MediaHero from '../../shared/media-hero/MediaHero.vue';
+import { usePerformerFavoritesStore } from '../../shared/performer-dialog/performer-favorites.store';
 import { formatGender } from '../../shared/performer-gender';
 import {
   chooseWith,
   readFlag,
   readNamedIds,
+  useLocalFilters,
   useRouteFilters,
   writeNamedIds,
 } from '../../shared/route-query';
@@ -36,7 +38,11 @@ import { useResource } from '../../shared/use-resource';
 const PAGE_SIZE = 24;
 
 /** The page is created again for another performer. */
-const { performerId } = defineProps<{ performerId: string }>();
+const { performerId, inDialog = false } = defineProps<{
+  performerId: string;
+  /** The address then belongs to the page under the dialog. */
+  inDialog?: boolean;
+}>();
 
 const backLink = useBackLink({ to: '/performers', label: 'Back to Performers' });
 
@@ -52,13 +58,21 @@ const {
   'Failed to load performer details.',
 );
 
+const reportedFavorites = usePerformerFavoritesStore();
 const favorites = useFavoriteToggle({
   subject: 'Performer',
   save: favoritePerformer,
-  onChanged(_id, isFavorite) {
-    performer.value = performer.value && { ...performer.value, isFavorite };
-  },
+  onChanged: reportedFavorites.report,
 });
+// Also reported by a dialog above this page.
+watch(
+  () => reportedFavorites.lastChange,
+  (change) => {
+    if (change && performer.value?.id === change.id) {
+      performer.value = { ...performer.value, isFavorite: change.isFavorite };
+    }
+  },
+);
 
 const factsOf = (details: PerformerDetails) => ({
   Gender: formatGender(details.gender),
@@ -88,12 +102,15 @@ const flagsOf = ({ deleted, mergedIntoId, mergedIds }: PerformerDetails) => [
 
 // --- Scenes ---
 
-const { filters, update } = useRouteFilters((query: LocationQuery) => ({
+const parseFilters = (query: LocationQuery) => ({
   ...readDetailSort(query),
   onlyFavoriteStudios: readFlag(query, 'favStudios'),
   studios: readNamedIds(query, 'studios', 'studioNames'),
   tags: readNamedIds(query, 'tags', 'tagNames'),
-}));
+});
+const { filters, update } = inDialog
+  ? useLocalFilters(parseFilters)
+  : useRouteFilters(parseFilters);
 const choose = chooseWith(update, DETAIL_SORT_DEFAULTS);
 
 const feedQuery = computed<PerformerScenesQuery>(() => {
@@ -112,9 +129,10 @@ watch(() => JSON.stringify(feedQuery.value), feed.reload, { immediate: true });
 </script>
 
 <template>
-  <div class="performer-page">
-    <main class="content app-page-shell app-page-shell--xl">
-      <RouterLink class="app-back-link app-back-link--media" :to="backLink.to">
+  <div class="performer-page" :class="{ 'is-in-dialog': inDialog }">
+    <!-- The page under the dialog already has the main landmark. -->
+    <component :is="inDialog ? 'div' : 'main'" class="content app-page-shell app-page-shell--xl">
+      <RouterLink v-if="!inDialog" class="app-back-link app-back-link--media" :to="backLink.to">
         {{ backLink.label }}
       </RouterLink>
 
@@ -214,7 +232,7 @@ watch(() => JSON.stringify(feedQuery.value), feed.reload, { immediate: true });
           </template>
         </SceneFeed>
       </template>
-    </main>
+    </component>
   </div>
 </template>
 
@@ -222,6 +240,10 @@ watch(() => JSON.stringify(feedQuery.value), feed.reload, { immediate: true });
 .performer-page {
   min-height: 100dvh;
   color: var(--text-primary);
+}
+
+.performer-page.is-in-dialog {
+  min-height: 0;
 }
 
 .content {

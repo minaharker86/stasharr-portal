@@ -1,4 +1,4 @@
 import type { RouteLocationRaw } from 'vue-router';
 
-/** A page in this app, or an address outside of it that opens in a new tab. */
-export type CardLinkTarget = { to: RouteLocationRaw } | { href: string };
+/** A scene for the dialog, a page in this app, or an address outside of it for a new tab. */
+export type CardLinkTarget = { sceneId: string } | { to: RouteLocationRaw } | { href: string };

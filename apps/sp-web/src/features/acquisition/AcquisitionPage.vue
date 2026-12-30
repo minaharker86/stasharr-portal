@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
 import { getAcquisitionScenes } from '../../core/api/acquisition.api';
 import type {
   AcquisitionCountsByLifecycle,
@@ -13,6 +12,7 @@ import FeedView from '../../shared/feed/FeedView.vue';
 import { useInfiniteFeed } from '../../shared/feed/use-infinite-feed';
 import { buildReadinessPageAlert, initialIndexingGuidance } from '../../shared/readiness/readiness';
 import { readChoice, useRouteFilters } from '../../shared/route-query';
+import SceneLink from '../../shared/scene-dialog/SceneLink.vue';
 import SceneStatusBadge from '../../shared/scene-status/SceneStatusBadge.vue';
 import {
   LIFECYCLES,
@@ -25,7 +25,6 @@ import {
 const PAGE_SIZE = 24;
 const LIFECYCLE_FILTERS = ['ANY', ...LIFECYCLES.map(({ state }) => state)] as const;
 
-const route = useRoute();
 const setup = useSetupStore();
 const runtimeHealth = useRuntimeHealthStore();
 
@@ -56,11 +55,6 @@ function focusOn(next: AcquisitionLifecycleFilter): void {
     void update({ lifecycle: next === 'ANY' ? null : next });
   }
 }
-
-const detailsLink = (item: AcquisitionSceneItem) => ({
-  path: `/scene/${item.id}`,
-  query: { returnTo: route.fullPath },
-});
 
 // --- Texts ---
 
@@ -272,9 +266,9 @@ const emptyState = computed(() => emptyStateCopy(lifecycle.value, pageAlert.valu
               class="acquisition-card"
               :data-state="item.status.state"
             >
-              <RouterLink
+              <SceneLink
                 class="card-art-link"
-                :to="detailsLink(item)"
+                :scene-id="item.id"
                 :aria-label="`Open scene details for ${item.title}`"
               >
                 <img
@@ -285,7 +279,7 @@ const emptyState = computed(() => emptyStateCopy(lifecycle.value, pageAlert.valu
                   loading="lazy"
                 />
                 <div v-else class="card-art placeholder" aria-hidden="true"></div>
-              </RouterLink>
+              </SceneLink>
 
               <div class="card-body">
                 <div class="card-status-row">
@@ -298,7 +292,7 @@ const emptyState = computed(() => emptyStateCopy(lifecycle.value, pageAlert.valu
 
                 <div class="card-copy">
                   <h4 class="card-title">
-                    <RouterLink :to="detailsLink(item)">{{ item.title }}</RouterLink>
+                    <SceneLink :scene-id="item.id">{{ item.title }}</SceneLink>
                   </h4>
                   <p class="helper" :class="{ 'helper-failed': section.state === 'FAILED' }">
                     {{ section.helper }}
@@ -313,9 +307,9 @@ const emptyState = computed(() => emptyStateCopy(lifecycle.value, pageAlert.valu
                 </div>
 
                 <div class="card-actions app-action-row">
-                  <RouterLink class="primary-link small" :to="detailsLink(item)">
+                  <SceneLink class="primary-link small" :scene-id="item.id">
                     Scene details
-                  </RouterLink>
+                  </SceneLink>
                   <a
                     v-if="item.whisparrViewUrl"
                     class="secondary-link small"

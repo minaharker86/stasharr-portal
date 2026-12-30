@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import Select from 'primevue/select';
 import { watch } from 'vue';
-import { useRoute } from 'vue-router';
 import { favoritePerformer, getPerformersFeed } from '../../core/api/discover.api';
 import type { PerformerFeedItem } from '../../core/api/discover.types';
 import FavoriteButton from '../../shared/favorites/FavoriteButton.vue';
@@ -10,13 +9,14 @@ import FeedView from '../../shared/feed/FeedView.vue';
 import { useInfiniteFeed } from '../../shared/feed/use-infinite-feed';
 import DirectoryControls from '../../shared/filters/DirectoryControls.vue';
 import { useTextFilter } from '../../shared/filters/use-text-filter';
+import { usePerformerFavoritesStore } from '../../shared/performer-dialog/performer-favorites.store';
+import PerformerLink from '../../shared/performer-dialog/PerformerLink.vue';
 import { formatGender } from '../../shared/performer-gender';
 import { chooseWith, useRouteFilters } from '../../shared/route-query';
 import { DEFAULTS, GENDER_OPTIONS, SORT_OPTIONS, parsePerformerFilters } from './performer-filters';
 
 const PAGE_SIZE = 24;
 
-const route = useRoute();
 const { filters, update } = useRouteFilters(parsePerformerFilters);
 const choose = chooseWith(update, DEFAULTS);
 const nameInput = useTextFilter(
@@ -34,17 +34,27 @@ const feed = useInfiniteFeed<PerformerFeedItem>({
 const { items, total, loading, error } = feed;
 watch(() => JSON.stringify(filters.value), feed.reload, { immediate: true });
 
+const reportedFavorites = usePerformerFavoritesStore();
 const favorites = useFavoriteToggle({
   subject: 'Performer',
   save: favoritePerformer,
-  onChanged(id, isFavorite) {
+  onChanged: reportedFavorites.report,
+});
+// Also reported by a dialog above this page.
+watch(
+  () => reportedFavorites.lastChange,
+  (change) => {
+    if (!change) {
+      return;
+    }
+    const { id, isFavorite } = change;
     if (filters.value.favoritesOnly && !isFavorite) {
       feed.reload();
       return;
     }
     items.value = items.value.map((item) => (item.id === id ? { ...item, isFavorite } : item));
   },
-});
+);
 </script>
 
 <template>
@@ -94,9 +104,9 @@ const favorites = useFavoriteToggle({
 
       <section class="performer-grid">
         <article v-for="item in items" :key="item.id" class="performer-card">
-          <RouterLink
+          <PerformerLink
             class="performer-link-stretch"
-            :to="{ path: `/performer/${item.id}`, query: { returnTo: route.fullPath } }"
+            :performer-id="item.id"
             :aria-label="`View performer ${item.name}`"
           />
 

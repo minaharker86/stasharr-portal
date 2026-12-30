@@ -22,7 +22,7 @@ Added since upstream `0.2.0`:
 - Search scenes by title, across the catalog or within a studio.
 - Browse studios as an endless scroll, a grid, or a table.
 - See how many scenes each studio has. Studios without scenes are hidden by default.
-- Open a studio in a dialog without losing your place on the current page.
+- Open a scene, a studio, or a performer in a dialog without losing your place on the current page.
 - See each Home rail as soon as it loads, instead of waiting for the slowest one.
 - Use a redesigned interface that matches the look of Seerr, in dark and light themes.
 - See which field is wrong, and why, when a form cannot be submitted.

@@ -6,13 +6,12 @@ import MultiSelect from 'primevue/multiselect';
 import ProgressSpinner from 'primevue/progressspinner';
 import Select from 'primevue/select';
 import ToggleSwitch from 'primevue/toggleswitch';
-import { blockBodyScroll } from 'primevue/utils';
 import { computed, onScopeDispose, onUnmounted, reactive, ref, shallowRef, watch } from 'vue';
 import { getSceneRequestOptions, submitSceneRequest } from '../../core/api/discover.api';
 import type { SceneRequestContext, SceneRequestOptions } from '../../core/api/discover.types';
 import { apiErrorMessage } from '../../core/api/http';
 import { useNotifications } from '../../core/notifications/use-notifications';
-import { useStudioDialog } from '../studio-dialog/use-studio-dialog';
+import { useKeepPageLocked } from '../detail-dialog/use-keep-page-locked';
 
 const OVERLAY_CLASS = 'app-overlay-panel app-overlay-panel--comfortable';
 const BREAKPOINTS = { '960px': '94vw', '640px': '98vw' };
@@ -22,7 +21,7 @@ const scenes = defineModel<SceneRequestContext[]>('scenes', { required: true });
 /** Emitted for each scene as soon as it has been requested. */
 const emit = defineEmits<{ submitted: [sceneId: string] }>();
 const notifications = useNotifications();
-const { studioId: openStudioId } = useStudioDialog();
+const keepPageLocked = useKeepPageLocked();
 
 /** Stays set while the dialog fades out. */
 const shownScenes = shallowRef(scenes.value);
@@ -156,15 +155,6 @@ async function loadOptions(sceneId: string | undefined): Promise<void> {
   }
 }
 
-/**
- * PrimeVue lets the page scroll again when any dialog closes or is removed. The page has to stay
- * locked while the studio dialog is open around this one.
- */
-function keepPageLocked(): void {
-  if (openStudioId.value !== null) {
-    blockBodyScroll();
-  }
-}
 onUnmounted(() => {
   unmounted = true;
   stopping.value = true;

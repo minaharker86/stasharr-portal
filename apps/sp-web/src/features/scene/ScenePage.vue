@@ -2,7 +2,6 @@
 import Button from 'primevue/button';
 import Select from 'primevue/select';
 import { computed, ref, shallowRef, watch } from 'vue';
-import { useRoute } from 'vue-router';
 import { favoritePerformer, favoriteStudio, getSceneDetails } from '../../core/api/discover.api';
 import {
   isSceneStatusRequestable,
@@ -13,7 +12,10 @@ import FavoriteButton from '../../shared/favorites/FavoriteButton.vue';
 import { useFavoriteToggle } from '../../shared/favorites/use-favorite-toggle';
 import BlockingLoader from '../../shared/feed/BlockingLoader.vue';
 import LoadError from '../../shared/feed/LoadError.vue';
+import { usePerformerFavoritesStore } from '../../shared/performer-dialog/performer-favorites.store';
+import PerformerLink from '../../shared/performer-dialog/PerformerLink.vue';
 import { formatGender } from '../../shared/performer-gender';
+import { useSceneChangesStore } from '../../shared/scene-dialog/scene-changes.store';
 import SceneRequestDialog from '../../shared/scene-request/SceneRequestDialog.vue';
 import SceneStatusBadge from '../../shared/scene-status/SceneStatusBadge.vue';
 import { useStudioFavoritesStore } from '../../shared/studio-dialog/studio-favorites.store';
@@ -26,9 +28,12 @@ const HERO_TAG_COUNT = 4;
 const DESCRIPTION_LIMIT = 360;
 
 /** The page is created again for another scene. */
-const { stashId } = defineProps<{ stashId: string }>();
+const { stashId, inDialog = false } = defineProps<{
+  stashId: string;
+  /** The address then belongs to the page under the dialog. */
+  inDialog?: boolean;
+}>();
 
-const route = useRoute();
 const backLink = useBackLink({ to: '/scenes', label: 'Back to Scenes' });
 const {
   data: scene,
@@ -40,6 +45,17 @@ const {
 );
 
 const requested = shallowRef<SceneRequestContext[]>([]);
+// The page under the dialog can show the same scene, studio, or performers. Every change is
+// reported, and each page then updates its own copy.
+const sceneChanges = useSceneChangesStore();
+watch(
+  () => sceneChanges.lastRequest,
+  (request) => {
+    if (request?.sceneId === stashId) {
+      void reload();
+    }
+  },
+);
 
 // --- Favorites ---
 
@@ -48,29 +64,37 @@ function setStudioFavorite(id: string, isFavorite: boolean): void {
     scene.value = { ...scene.value, studioIsFavorite: isFavorite };
   }
 }
+const reportedFavorites = useStudioFavoritesStore();
 const studioFavorites = useFavoriteToggle({
   subject: 'Studio',
   save: favoriteStudio,
-  onChanged: setStudioFavorite,
+  onChanged: reportedFavorites.report,
 });
-const dialogFavorites = useStudioFavoritesStore();
 watch(
-  () => dialogFavorites.lastChange,
+  () => reportedFavorites.lastChange,
   (change) => change && setStudioFavorite(change.id, change.isFavorite),
 );
 
+const reportedPerformers = usePerformerFavoritesStore();
 const performerFavorites = useFavoriteToggle({
   subject: 'Performer',
   save: favoritePerformer,
-  onChanged(id, isFavorite) {
-    scene.value = scene.value && {
-      ...scene.value,
-      performers: scene.value.performers.map((performer) =>
-        performer.id === id ? { ...performer, isFavorite } : performer,
-      ),
-    };
-  },
+  onChanged: reportedPerformers.report,
 });
+watch(
+  () => reportedPerformers.lastChange,
+  (change) => {
+    if (change && scene.value) {
+      const { id, isFavorite } = change;
+      scene.value = {
+        ...scene.value,
+        performers: scene.value.performers.map((performer) =>
+          performer.id === id ? { ...performer, isFavorite } : performer,
+        ),
+      };
+    }
+  },
+);
 
 // --- Links ---
 
@@ -114,9 +138,14 @@ const shownDescription = computed(() =>
 </script>
 
 <template>
-  <div class="scene-page">
-    <main class="content app-page-shell">
-      <RouterLink class="back-link app-back-link app-back-link--media" :to="backLink.to">
+  <div class="scene-page" :class="{ 'is-in-dialog': inDialog }">
+    <!-- The page under the dialog already has the main landmark. -->
+    <component :is="inDialog ? 'div' : 'main'" class="content app-page-shell">
+      <RouterLink
+        v-if="!inDialog"
+        class="back-link app-back-link app-back-link--media"
+        :to="backLink.to"
+      >
         {{ backLink.label }}
       </RouterLink>
 
@@ -305,12 +334,9 @@ const shownDescription = computed(() =>
                 :key="performer.id"
                 class="performer-card"
               >
-                <RouterLink
+                <PerformerLink
                   class="performer-link-stretch"
-                  :to="{
-                    path: `/performer/${encodeURIComponent(performer.id)}`,
-                    query: { returnTo: route.fullPath },
-                  }"
+                  :performer-id="performer.id"
                   :aria-label="`View performer ${performer.name}`"
                 />
                 <FavoriteButton
@@ -359,8 +385,8 @@ const shownDescription = computed(() =>
         </div>
       </template>
 
-      <SceneRequestDialog v-model:scenes="requested" @submitted="reload" />
-    </main>
+      <SceneRequestDialog v-model:scenes="requested" @submitted="sceneChanges.reportRequest" />
+    </component>
   </div>
 </template>
 
@@ -371,6 +397,10 @@ const shownDescription = computed(() =>
   min-height: 100dvh;
   color: var(--text-primary);
   font-family: var(--app-font-family);
+}
+
+.scene-page.is-in-dialog {
+  min-height: 0;
 }
 
 .content {
