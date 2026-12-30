@@ -58,7 +58,7 @@ Setup, the dev stack, and the release process are documented in `CONTRIBUTING.md
 
 ### Git and releases
 - Use Conventional Commits.
-- Releases are manual: `gh release create vX.Y.Z -R minaharker86/stasharr-portal --target main` publishes `latest`. Never create one without asking. The tag is the version, and `CHANGELOG.md` is upstream history only.
+- Pushing a `vX.Y.Z` tag on `main` (`git push origin vX.Y.Z`) runs the tests, publishes `latest`, and creates the GitHub Release. Never push one without asking. The tag is the version, and `CHANGELOG.md` is upstream history only.
 - Work on a branch. A push to `main` publishes the `edge` image.
 - Open pull requests against this fork, not upstream.
 - Never run `git push --tags`. Upstream's version tags could publish upstream code as `latest`.

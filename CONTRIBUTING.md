@@ -105,6 +105,7 @@ Stasharr publishes one production image to GHCR at `ghcr.io/minaharker86/stashar
 
 - Pushes to `main` publish development tags `edge` and `sha-<shortsha>`.
 - Pushes of release tags matching `vX.Y.Z` publish `vX.Y.Z`, `vX.Y`, `vX`, and `latest`.
+- Prerelease tags such as `vX.Y.Z-rc.1` publish only that exact tag.
 - `latest` tracks the newest stable tagged release, not the tip of `main`.
 - Release images bake `STASHARR_VERSION` from the tag without the leading `v`, so tag `v0.1.0` displays app version `0.1.0` in health, About, and Settings Overview.
 - `main` images bake `STASHARR_VERSION=edge-<shortsha>`. Local Docker builds that omit the build arg use `0.0.0-dev`.
@@ -113,23 +114,25 @@ The published image is built from the repo-root `Dockerfile`. It installs the wo
 
 ## Release And Versioning Flow
 
-Releases are made by hand. The Git tag is the version: the publish workflow bakes it into the image, so there is no version file to update. Versions continue from upstream `0.2.0`, so the first release here is `v0.3.0` or later.
+Pushing a `v*` tag makes a release. The Git tag is the version: the publish workflow bakes it into the image, so there is no version file to update. Versions continue from upstream `0.2.0`, so the first release here is `v0.3.0` or later.
 
 To release:
 
 1. Choose the next `vX.Y.Z` version from the changes since the last release.
 2. Check that `CI` and the `edge` image build passed for the latest commit on `main`.
-3. Create the tag and the GitHub Release together:
+3. Tag that commit and push only the new tag:
 
    ```bash
-   gh release create vX.Y.Z -R minaharker86/stasharr-portal --target main --generate-notes
+   git switch main && git pull
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
    ```
 
-4. Wait for [`.github/workflows/ghcr-publish.yml`](.github/workflows/ghcr-publish.yml) to publish the version tags and `latest`, then review the generated notes.
+4. Wait for [`.github/workflows/ghcr-publish.yml`](.github/workflows/ghcr-publish.yml), then review the generated notes. It checks that the tag is a valid version on `main`, runs the tests, publishes the image, and creates the GitHub Release.
 
 Release notes are kept in [GitHub Releases](https://github.com/minaharker86/stasharr-portal/releases). `CHANGELOG.md` covers only upstream releases up to `0.2.0`.
 
-Every tag that matches `vX.Y.Z` also moves `latest`. Do not push the upstream `v0.1.0` and `v0.2.0` tags to this repository, or the workflow could release upstream code as `latest`.
+Every stable `vX.Y.Z` tag also moves `latest`. Never run `git push --tags`: it would push the upstream `v0.1.0` and `v0.2.0` tags. A tag runs the workflow file from its own commit, so the checks above do not cover those tags, and upstream code could be published as `latest`.
 
 After the first `edge` image publishes, an owner must make the `stasharr-portal` package public in its package settings. The README quick start works only after the first release.
 

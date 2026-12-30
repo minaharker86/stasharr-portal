@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - main
+  # Release tags run these checks from ghcr-publish.yml.
+  workflow_call:
 
 permissions:
   contents: read
@@ -49,6 +51,8 @@ jobs:
 
   docker-build:
     name: Docker Build (${{ matrix.arch }})
+    # The publish workflow builds the same image for release tags.
+    if: github.ref_type != 'tag'
     runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
