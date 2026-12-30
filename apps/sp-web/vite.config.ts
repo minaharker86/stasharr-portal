@@ -17,6 +17,8 @@ export default defineConfig({
     globals: true,
     include: ['src/**/*.spec.ts'],
     setupFiles: ['./src/testing/setup.ts'],
+    // The first test of a file also loads the app, which takes seconds on a slow CI runner.
+    testTimeout: 15_000,
     unstubGlobals: true,
     restoreMocks: true,
   },
