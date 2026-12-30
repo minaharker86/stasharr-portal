@@ -18,7 +18,6 @@ const {
   item,
   requestable = false,
   variant = 'default',
-  tone = 'media',
   link,
   studioFilterPage = null,
   topBadges = [],
@@ -29,7 +28,6 @@ const {
   /** Shows the Request button instead of the status. */
   requestable?: boolean;
   variant?: 'default' | 'rail';
-  tone?: 'media' | 'surface';
   link: CardLinkTarget;
   /** The page that the studio badge opens, filtered by that studio. */
   studioFilterPage?: 'scenes' | 'library' | null;
@@ -66,7 +64,6 @@ function requestScene(): void {
       'scene-card',
       {
         'scene-card-variant-rail': variant === 'rail',
-        'scene-card-tone-surface': tone === 'surface',
       },
     ]"
     :item="item"
@@ -113,6 +110,8 @@ function requestScene(): void {
 </template>
 
 <style scoped lang="scss">
+@use '../seerr' as seerr;
+
 .scene-card {
   display: block;
   --scene-card-glass-border: var(--media-surface-glass-border);
@@ -128,53 +127,15 @@ function requestScene(): void {
   --scene-card-date-size: 0.73rem;
   --scene-card-date-text: var(--media-surface-muted-text);
   --scene-card-meta-min-height: 1.8rem;
-  --scene-card-action-border: var(--media-action-border);
-  --scene-card-action-background: var(--media-action-background);
-  --scene-card-action-text: var(--media-action-text);
-  --scene-card-subtle-action-border: var(--media-subtle-action-border);
-  --scene-card-subtle-action-background: var(--media-subtle-action-background);
-  --scene-card-subtle-surface-border: var(--media-subtle-surface-border);
-  --scene-card-subtle-surface-background: var(--media-subtle-surface-background);
 }
 
 .scene-card-variant-rail {
   --scene-card-footer-padding: 0.8rem 0.75rem 0.7rem;
   --scene-card-footer-gap: 0.36rem;
-  --scene-card-footer-gradient: var(--media-footer-gradient-rail);
   --scene-card-title-size: 1.02rem;
   --scene-card-title-line-height: 1.16;
   --scene-card-date-size: 0.72rem;
   --scene-card-meta-min-height: 1.85rem;
-}
-
-.scene-card-tone-surface {
-  --scene-card-glass-border: color-mix(in srgb, var(--border-strong) 44%, transparent);
-  --scene-card-glass-background: color-mix(in srgb, var(--surface-1) 88%, var(--surface-elevated));
-  --scene-card-glass-shadow: 0 8px 18px rgb(10 17 29 / 10%);
-  --scene-card-footer-gradient: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--surface-1) 98%, transparent) 0%,
-    color-mix(in srgb, var(--surface-elevated) 94%, transparent) 44%,
-    color-mix(in srgb, var(--surface-elevated) 16%, transparent) 100%
-  );
-  --scene-card-footer-text: var(--text-primary);
-  --scene-card-title-shadow: 0 1px 0 color-mix(in srgb, var(--surface-1) 44%, transparent);
-  --scene-card-date-text: var(--text-muted);
-  --scene-card-action-border: color-mix(in srgb, var(--border-strong) 50%, transparent);
-  --scene-card-action-background: color-mix(in srgb, var(--surface-1) 90%, var(--surface-elevated));
-  --scene-card-action-text: var(--text-primary);
-  --scene-card-subtle-action-border: color-mix(in srgb, var(--border-strong) 44%, transparent);
-  --scene-card-subtle-action-background: color-mix(
-    in srgb,
-    var(--surface-1) 84%,
-    var(--surface-elevated)
-  );
-  --scene-card-subtle-surface-border: color-mix(in srgb, var(--border-strong) 40%, transparent);
-  --scene-card-subtle-surface-background: color-mix(
-    in srgb,
-    var(--surface-1) 80%,
-    var(--surface-2)
-  );
 }
 
 h2,
@@ -195,10 +156,8 @@ p {
   border: 1px solid var(--scene-card-glass-border);
   background: var(--scene-card-glass-background);
   color: var(--scene-card-footer-text);
-  font-size: 0.63rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 0.7rem;
+  font-weight: 600;
   box-shadow: var(--scene-card-glass-shadow);
 }
 
@@ -214,6 +173,7 @@ p {
   font-size: var(--scene-card-title-size);
   line-height: var(--scene-card-title-line-height);
   text-shadow: var(--scene-card-title-shadow);
+  font-weight: 700;
 }
 
 .media-meta-row {
@@ -255,43 +215,30 @@ p {
 }
 
 .request-cta {
-  text-decoration: none;
-  margin: 0;
-  padding: 0.24rem 0.54rem;
-  border-radius: 7px;
-  border: 1px solid var(--scene-card-action-border);
-  background: var(--scene-card-action-background);
-  color: var(--scene-card-action-text);
-  font-size: 0.73rem;
-  font-weight: 700;
+  @include seerr.button;
+  @include seerr.small;
+  @include seerr.primary;
   width: fit-content;
-  cursor: pointer;
   pointer-events: auto;
 }
 
 .footer-link,
 .footer-pill {
-  margin: 0;
-  padding: 0.24rem 0.54rem;
-  border-radius: 7px;
-  border: 1px solid var(--scene-card-subtle-action-border);
-  background: var(--scene-card-subtle-action-background);
-  color: var(--scene-card-action-text);
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include seerr.button;
+  @include seerr.small;
+  border-color: var(--media-surface-glass-border);
+  background: var(--media-surface-glass-background);
+  color: var(--media-surface-text);
   pointer-events: auto;
 }
 
 .footer-link {
-  text-decoration: none;
+  &:hover {
+    background: var(--gray-700);
+  }
 }
 
 .footer-pill {
-  border-color: var(--scene-card-subtle-surface-border);
-  background: var(--scene-card-subtle-surface-background);
+  cursor: default;
 }
 </style>

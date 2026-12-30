@@ -23,17 +23,18 @@ defineEmits<{ toggle: [] }>();
   display: inline-grid;
   place-items: center;
   border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-elevated);
-  color: var(--text-primary);
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  color: var(--button-text);
   box-shadow: var(--shadow-sm);
   padding: 0;
   cursor: pointer;
   font-size: 0.9rem;
+  backdrop-filter: blur(5px);
 }
 
 .global-toggle:hover {
-  background: var(--surface-raised);
+  background: var(--button-hover-bg);
 }
 
 .global-toggle:focus-visible {

@@ -50,7 +50,7 @@ const favorites = useFavoriteToggle({
 <template>
   <main class="performers-page">
     <header>
-      <h1>Performers</h1>
+      <h1 class="app-page-title">Performers</h1>
       <p>Performer feed from the catalog provider configured for this instance.</p>
       <p v-if="!loading && !error" class="state">Total performers: {{ total }}</p>
     </header>
@@ -134,6 +134,8 @@ const favorites = useFavoriteToggle({
 </template>
 
 <style scoped lang="scss">
+@use '../../shared/seerr' as seerr;
+
 .performers-page {
   color: var(--text-primary);
   max-width: min(1540px, 96vw);
@@ -168,11 +170,9 @@ header .state {
 }
 
 .performer-card {
+  @include seerr.media-card;
   position: relative;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
   overflow: hidden;
-  background: var(--surface-2);
   display: grid;
 }
 
@@ -180,7 +180,7 @@ header .state {
   position: absolute;
   inset: 0;
   z-index: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
 }
 
 .performer-link-stretch:focus-visible {
@@ -200,7 +200,7 @@ header .state {
   place-items: center;
   font-size: 1.35rem;
   font-weight: 700;
-  color: #324455;
+  color: var(--text-muted);
 }
 
 .performer-meta {

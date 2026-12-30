@@ -167,7 +167,7 @@ const emptyState = computed(() => {
 <template>
   <main class="library-page app-page-shell app-page-shell--wide">
     <header class="app-page-header__copy">
-      <h1>Library</h1>
+      <h1 class="app-page-title">Library</h1>
       <p class="app-page-lede">Browse scenes already indexed from your local Stash library.</p>
       <p v-if="!loading && !error" class="state app-page-meta">{{ summary }}</p>
     </header>
@@ -375,12 +375,10 @@ const emptyState = computed(() => {
 </template>
 
 <style scoped lang="scss">
+@use '../../shared/seerr' as seerr;
+
 .library-page {
   color: var(--text-primary);
-  --library-chip-border: color-mix(in srgb, var(--border-strong) 62%, transparent);
-  --library-accent-border: color-mix(in srgb, var(--focus-ring) 48%, transparent);
-  --library-accent-bg: color-mix(in srgb, var(--focus-ring) 16%, var(--surface-elevated));
-  --library-accent-text: color-mix(in srgb, var(--focus-ring) 82%, var(--text-primary));
 }
 
 h1,
@@ -401,7 +399,6 @@ a {
 .page-alert {
   margin-top: 0.9rem;
   --app-alert-padding: 0.75rem 0.85rem;
-  --app-alert-radius: 10px;
 }
 
 .page-alert-copy p:last-child {
@@ -413,7 +410,6 @@ a {
 .controls-shell {
   margin-top: 0.9rem;
   --app-section-padding: 0.75rem;
-  --app-section-radius: 10px;
 }
 
 .controls-row {
@@ -462,39 +458,18 @@ a {
 }
 
 .filter-toggle {
+  @include seerr.button;
+  @include seerr.small;
   min-height: 2.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  padding: 0.38rem 0.68rem;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
 }
 
 .filter-toggle.is-active {
-  border-color: var(--library-accent-border);
-  background: var(--library-accent-bg);
-  color: var(--library-accent-text);
+  @include seerr.primary;
 }
 
 .reset-filters-button {
-  padding: 0.38rem 0.68rem;
-  border-radius: 999px;
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-}
-
-.reset-filters-button:disabled {
-  opacity: 0.5;
-  cursor: default;
+  @include seerr.button;
+  @include seerr.small;
 }
 
 .controls-note {
@@ -510,10 +485,8 @@ a {
 }
 
 .active-filters-label {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -524,16 +497,9 @@ a {
 }
 
 .filter-chip {
-  border: 1px solid var(--library-chip-border);
+  @include seerr.button;
+  @include seerr.small;
   border-radius: 999px;
-  background: var(--surface-elevated);
-  color: var(--text-primary);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.28rem 0.58rem;
-  font-size: 0.78rem;
-  cursor: pointer;
 }
 
 .filter-chip i {
@@ -543,38 +509,20 @@ a {
 .state-shell {
   margin-top: 0.9rem;
   --app-state-padding: 1rem;
-  --app-state-radius: 10px;
   --app-state-gap: 0.65rem;
 }
 
 .primary-link,
 .secondary-link {
-  font: inherit;
-  min-height: 2.25rem;
-  padding: 0.42rem 0.72rem;
-  border-radius: 999px;
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  @include seerr.button;
 }
 
 .primary-link {
-  border-color: var(--library-accent-border);
-  background: var(--library-accent-bg);
-  color: var(--library-accent-text);
+  @include seerr.primary;
 }
 
 .small {
-  min-height: 2.1rem;
-  padding: 0.36rem 0.64rem;
+  @include seerr.small;
 }
 
 .grid {
@@ -585,22 +533,8 @@ a {
 }
 
 .retry-button {
+  @include seerr.button;
   margin-top: 0.5rem;
-  padding: 0.45rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  cursor: pointer;
-}
-
-.reset-filters-button:focus-visible,
-.filter-toggle:focus-visible,
-.filter-chip:focus-visible,
-.primary-link:focus-visible,
-.secondary-link:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
 }
 
 @media (max-width: 1180px) {

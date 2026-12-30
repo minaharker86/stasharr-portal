@@ -31,26 +31,27 @@ const { mode = 'badge' } = defineProps<{ status: SceneStatus; mode?: 'badge' | '
   width: fit-content;
   border-radius: 999px;
   border: 1px solid transparent;
-  padding: 0.15rem 0.6rem;
-  font-size: 0.78rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  line-height: 1.3;
-  box-shadow: var(--shadow-sm);
+  line-height: 1.25rem;
+  white-space: nowrap;
 }
 
 .icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: 999px;
   border: 1px solid transparent;
   backdrop-filter: blur(4px);
+  box-shadow: var(--shadow-md);
 }
 
 .icon i {
-  font-size: 1rem;
+  font-size: 0.85rem;
 }
 
 .not-requested {

@@ -68,7 +68,7 @@ const summary = computed(() => {
 <template>
   <main class="setup-page">
     <header>
-      <h1>Stasharr Setup</h1>
+      <h1 class="app-page-title">Stasharr Setup</h1>
       <p>
         Finish the required integrations in order, keep the chosen catalog provider locked, and
         repair failures without guessing what is still blocking setup.
@@ -157,6 +157,8 @@ const summary = computed(() => {
 </template>
 
 <style scoped lang="scss">
+@use '../../shared/seerr' as seerr;
+
 .setup-page {
   box-sizing: border-box;
   max-width: 960px;
@@ -191,10 +193,6 @@ header p {
   margin-top: 1rem;
 }
 
-.handoff-panel {
-  --app-alert-radius: 8px;
-}
-
 .handoff-text {
   color: var(--text-muted);
   max-width: 68ch;
@@ -206,35 +204,16 @@ header p {
 }
 
 .setup-complete-panel {
-  --app-state-radius: 8px;
   --app-state-border: 1px solid var(--tone-success-border);
   --app-state-bg: var(--tone-success-background);
 }
 
 .action-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.35rem;
-  padding: 0.45rem 0.78rem;
-  border-radius: 6px;
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-decoration: none;
+  @include seerr.button;
 }
 
 .action-link.is-primary {
-  border-color: var(--tone-success-border);
-  background: color-mix(in srgb, var(--success-bg) 82%, var(--surface-elevated));
-  color: var(--tone-success-text);
-}
-
-.action-link:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  @include seerr.primary;
 }
 
 .cards {
@@ -246,17 +225,9 @@ header p {
 
 .card {
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   padding: 1rem;
   background: var(--surface-1);
-}
-
-.setup-page :deep(.p-button) {
-  padding: 0.45rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
 }
 
 @media (max-width: 640px) {

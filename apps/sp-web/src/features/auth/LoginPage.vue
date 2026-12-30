@@ -100,11 +100,11 @@ function describeLoginError(error: unknown): string {
 <style scoped lang="scss">
 .support-copy {
   margin: 0;
-  color: var(--text-color-secondary);
+  color: var(--text-muted);
 }
 
 .support-copy a {
-  color: var(--p-primary-color);
+  color: var(--focus-ring);
   font-weight: 600;
 }
 </style>

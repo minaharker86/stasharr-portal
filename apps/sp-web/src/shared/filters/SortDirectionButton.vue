@@ -34,7 +34,7 @@ const label = computed(() =>
   width: var(--size);
   min-width: var(--size);
   height: var(--size);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-strong);
   background: var(--surface-elevated);
   color: var(--text-primary);

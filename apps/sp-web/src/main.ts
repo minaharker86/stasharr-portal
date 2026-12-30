@@ -1,4 +1,4 @@
-import Aura from '@primeuix/themes/aura';
+import '@fontsource-variable/inter';
 import { createPinia } from 'pinia';
 import PrimeVue from 'primevue/config';
 import ConfirmationService from 'primevue/confirmationservice';
@@ -8,12 +8,13 @@ import { createWebHistory } from 'vue-router';
 import App from './App.vue';
 import { createAppRouter } from './core/router';
 import './styles.scss';
+import { themePreset } from './theme';
 
 createApp(App)
   .use(createPinia())
   .use(createAppRouter(createWebHistory()))
   .use(PrimeVue, {
-    theme: { preset: Aura, options: { darkModeSelector: "[data-theme='dark']" } },
+    theme: { preset: themePreset, options: { darkModeSelector: "[data-theme='dark']" } },
   })
   .use(ToastService)
   .use(ConfirmationService)

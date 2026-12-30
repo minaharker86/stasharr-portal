@@ -104,10 +104,10 @@ function onFormSaved(): void {
         <h2>Reorder built-ins and add custom Catalog or Stash scene rails</h2>
       </div>
       <div class="app-action-row">
-        <button type="button" class="state-button secondary" @click="emit('close')">Close</button>
+        <button type="button" class="state-button" @click="emit('close')">Close</button>
         <button
           type="button"
-          class="state-button"
+          class="state-button primary"
           :disabled="!hasChanges || !canArrange"
           @click="save"
         >
@@ -222,6 +222,7 @@ function onFormSaved(): void {
 </template>
 
 <style scoped lang="scss">
+@use '../../shared/seerr';
 @use './home-styles' as home;
 
 h2,
@@ -232,11 +233,8 @@ p {
 
 .editor-shell {
   margin-top: 1rem;
-  --app-section-radius: 18px;
   --app-section-padding: 1rem;
   --app-section-gap: 0.85rem;
-  --app-section-border: 1px solid var(--surface-panel-tinted-border);
-  --app-section-bg: var(--surface-panel-tinted-background);
 }
 
 .eyebrow {
@@ -244,11 +242,11 @@ p {
 }
 
 .state-button {
-  @include home.pill-button;
+  @include home.button;
 }
 
-.state-button.secondary {
-  background: var(--surface-hero-button-secondary-background);
+.state-button.primary {
+  @include seerr.primary;
 }
 
 .editor-error {
@@ -275,7 +273,7 @@ p {
   align-items: center;
   gap: 0.8rem;
   padding: 0.8rem 0.85rem;
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   border: 1px solid var(--surface-panel-muted-border);
   background: var(--surface-panel-muted-background);
 }
@@ -305,31 +303,22 @@ p {
   align-items: center;
   padding: 0.18rem 0.5rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--border-strong) 70%, transparent);
-  background: color-mix(in srgb, var(--surface-elevated) 86%, var(--surface-1));
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  color: var(--chip-text);
 }
 
 .mini-button {
-  padding: 0.38rem 0.62rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-elevated);
-  color: var(--text-primary);
-  cursor: pointer;
+  @include seerr.button;
+  @include seerr.small;
 }
 
 .mini-button.danger {
-  border-color: color-mix(in srgb, var(--danger) 72%, transparent);
-  color: color-mix(in srgb, var(--danger) 88%, white);
-}
-
-.mini-button:disabled,
-.state-button:disabled {
-  opacity: 0.55;
-  cursor: default;
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 @media (max-width: 720px) {

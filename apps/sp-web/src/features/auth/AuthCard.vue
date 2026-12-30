@@ -7,7 +7,7 @@ defineProps<{ eyebrow: string; title: string; lead: string; wide?: boolean }>();
   <main class="auth-page">
     <section class="auth-card" :class="{ wide }">
       <p class="eyebrow">{{ eyebrow }}</p>
-      <h1>{{ title }}</h1>
+      <h1 class="app-page-title">{{ title }}</h1>
       <p class="lead">{{ lead }}</p>
       <slot></slot>
     </section>
@@ -20,13 +20,6 @@ defineProps<{ eyebrow: string; title: string; lead: string; wide?: boolean }>();
   display: grid;
   place-items: center;
   padding: 2rem;
-  background:
-    radial-gradient(
-      circle at top right,
-      color-mix(in srgb, var(--p-primary-color) 14%, transparent) 0,
-      transparent 42%
-    ),
-    linear-gradient(180deg, var(--surface-0) 0%, var(--surface-50) 100%);
 }
 
 .auth-card {
@@ -34,10 +27,10 @@ defineProps<{ eyebrow: string; title: string; lead: string; wide?: boolean }>();
   display: grid;
   gap: 1.2rem;
   padding: 2rem;
-  border-radius: 1.5rem;
-  background: color-mix(in srgb, var(--surface-0) 95%, white 5%);
-  border: 1px solid color-mix(in srgb, var(--surface-300) 70%, transparent);
-  box-shadow: 0 1rem 2.5rem color-mix(in srgb, black 10%, transparent);
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--surface-1) 50%, transparent);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
 }
 
 .auth-card.wide {
@@ -50,18 +43,16 @@ defineProps<{ eyebrow: string; title: string; lead: string; wide?: boolean }>();
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--p-primary-color);
+  color: var(--focus-ring);
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 2.5rem);
-  line-height: 1.05;
 }
 
 .lead {
   margin: 0;
-  color: var(--text-color-secondary);
+  color: var(--text-muted);
 }
 
 .auth-card :slotted(form) {

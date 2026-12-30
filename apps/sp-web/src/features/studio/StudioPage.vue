@@ -311,6 +311,8 @@ watch(() => JSON.stringify(feedQuery.value), feed.reload, { immediate: true });
 </template>
 
 <style scoped lang="scss">
+@use '../../shared/seerr' as seerr;
+
 .studio-page {
   color: var(--text-primary);
 }
@@ -324,17 +326,19 @@ ul {
 
 .meta-chip {
   border-radius: 999px;
-  border: 1px solid rgb(220 233 246 / 35%);
-  background: rgb(10 22 34 / 62%);
-  color: var(--text-on-media);
-  padding: 0.2rem 0.55rem;
-  font-size: 0.72rem;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
 }
 
 .meta-chip.warning {
-  border-color: var(--warning-border);
-  background: color-mix(in srgb, var(--warning-bg) 85%, transparent);
-  color: var(--text-primary);
+  border-color: var(--tone-warning-border);
+  background: var(--tone-warning-background);
+  color: var(--tone-warning-text);
 }
 
 .state {
@@ -346,18 +350,17 @@ ul {
 }
 
 .section {
-  --app-section-radius: 10px;
   --app-section-padding: 0.8rem;
 }
 
 .section h2 {
-  font-size: 1rem;
+  font-size: 1.25rem;
 }
 
 .hierarchy-card {
   position: relative;
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
   background: var(--surface-2);
   padding: 0.65rem 0.7rem;
   display: grid;
@@ -367,7 +370,7 @@ ul {
 .hierarchy-link-stretch {
   position: absolute;
   inset: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
   z-index: 0;
 }
 
@@ -403,11 +406,9 @@ ul {
 }
 
 .child-card {
+  @include seerr.media-card;
   position: relative;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
   overflow: hidden;
-  background: var(--surface-2);
 }
 
 .child-image {
@@ -450,9 +451,9 @@ ul {
   justify-content: center;
   min-width: 2.2rem;
   min-height: 2.2rem;
-  border-radius: 0.65rem;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--surface-elevated) 88%, transparent);
+  background: var(--button-bg);
   padding: 0.3rem;
 }
 

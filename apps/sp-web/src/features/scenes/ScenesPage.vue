@@ -101,7 +101,7 @@ const emptyState = computed(() => {
 <template>
   <main class="scenes-page">
     <header>
-      <h1>Scenes</h1>
+      <h1 class="app-page-title">Scenes</h1>
       <p>
         Browse the catalog provider configured for this Stasharr instance and keep lightweight
         acquisition status badges in view.
@@ -267,6 +267,8 @@ const emptyState = computed(() => {
 </template>
 
 <style scoped lang="scss">
+@use '../../shared/seerr' as seerr;
+
 .scenes-page {
   color: var(--text-primary);
   max-width: min(1540px, 96vw);
@@ -296,7 +298,6 @@ header .state {
 
 .page-alert {
   margin-top: 0.9rem;
-  --app-alert-radius: 8px;
 }
 
 .page-alert p:last-child {
@@ -306,41 +307,20 @@ header .state {
 
 .empty-shell {
   margin-top: 0.9rem;
-  --app-state-radius: 8px;
 }
 
 .state-link {
-  font: inherit;
-  min-height: 2.25rem;
-  padding: 0.42rem 0.72rem;
-  border-radius: 6px;
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  font-size: 0.74rem;
-  font-weight: 700;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  @include seerr.button;
 }
 
 .state-link.primary {
-  border-color: var(--tone-info-border);
-  background: var(--tone-info-background);
-  color: var(--tone-info-text);
-}
-
-.state-link:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  @include seerr.primary;
 }
 
 .controls-shell {
   margin-top: 0.9rem;
   padding: 0.75rem;
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
   border: 1px solid var(--border-subtle);
   background: var(--surface-1);
   display: grid;
@@ -363,33 +343,14 @@ header .state {
 }
 
 .controls-title {
-  font-size: 0.8rem;
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-primary);
 }
 
 .reset-filters-button {
-  padding: 0.38rem 0.68rem;
-  border-radius: 999px;
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-}
-
-.reset-filters-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.reset-filters-button:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  @include seerr.button;
+  @include seerr.small;
 }
 
 .controls-row {
@@ -410,9 +371,7 @@ header .state {
 }
 
 .control-label {
-  font-size: 0.74rem;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
   color: var(--text-muted);
   font-weight: 700;
 }
@@ -420,7 +379,7 @@ header .state {
 .control-field input {
   width: 100%;
   box-sizing: border-box;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-strong);
   background: var(--surface-elevated);
   color: var(--text-primary);
@@ -479,7 +438,7 @@ header .state {
 .controls-shell :deep(.p-select),
 .controls-shell :deep(.p-inputtext),
 .controls-shell :deep(.p-multiselect) {
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   border-color: var(--border-strong);
   background: var(--surface-elevated);
   color: var(--text-primary);
