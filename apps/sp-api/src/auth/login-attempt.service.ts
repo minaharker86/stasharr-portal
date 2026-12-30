@@ -1,60 +1,58 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 
 interface AttemptState {
-  failures: number;
-  blockedUntil: number | null;
+  attempts: number;
+  expiresAt: number;
 }
 
 @Injectable()
 export class LoginAttemptService {
-  private static readonly MAX_FAILURES = 5;
+  private static readonly MAX_ATTEMPTS = 5;
   private static readonly COOLDOWN_MS = 60_000;
-  private readonly attempts = new Map<string, AttemptState>();
+  private readonly states = new Map<string, AttemptState>();
 
-  assertAllowed(key: string): void {
-    const state = this.attempts.get(key);
-    if (!state) {
-      return;
-    }
-
-    if (!state.blockedUntil) {
-      return;
-    }
-
-    if (state.blockedUntil <= Date.now()) {
-      this.attempts.delete(key);
-      return;
-    }
-
-    throw new HttpException(
-      'Too many login attempts. Wait a minute and try again.',
-      HttpStatus.TOO_MANY_REQUESTS,
-    );
-  }
-
-  recordFailure(key: string): void {
+  /**
+   * Counts an attempt for every key, or refuses it when one key has none left. Call this before
+   * the password is checked. Attempts at the same time could otherwise all pass the limit.
+   */
+  begin(keys: string[]): void {
     const now = Date.now();
-    const current = this.attempts.get(key);
+    this.removeExpired(now);
 
     if (
-      !current ||
-      (current.blockedUntil !== null && current.blockedUntil <= now)
+      keys.some(
+        (key) =>
+          (this.states.get(key)?.attempts ?? 0) >=
+          LoginAttemptService.MAX_ATTEMPTS,
+      )
     ) {
-      this.attempts.set(key, { failures: 1, blockedUntil: null });
-      return;
+      // A refused attempt does not extend the wait.
+      throw new HttpException(
+        'Too many login attempts. Wait a minute and try again.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
-    const failures = current.failures + 1;
-    this.attempts.set(key, {
-      failures,
-      blockedUntil:
-        failures >= LoginAttemptService.MAX_FAILURES
-          ? now + LoginAttemptService.COOLDOWN_MS
-          : null,
-    });
+    for (const key of keys) {
+      this.states.set(key, {
+        attempts: (this.states.get(key)?.attempts ?? 0) + 1,
+        expiresAt: now + LoginAttemptService.COOLDOWN_MS,
+      });
+    }
   }
 
-  clear(key: string): void {
-    this.attempts.delete(key);
+  clear(keys: string[]): void {
+    for (const key of keys) {
+      this.states.delete(key);
+    }
+  }
+
+  /** Also keeps the map small when many addresses try to log in. */
+  private removeExpired(now: number): void {
+    for (const [key, { expiresAt }] of this.states) {
+      if (expiresAt <= now) {
+        this.states.delete(key);
+      }
+    }
   }
 }

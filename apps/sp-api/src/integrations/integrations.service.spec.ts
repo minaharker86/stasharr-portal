@@ -221,7 +221,7 @@ describe('IntegrationsService', () => {
     });
 
     await service.upsert(IntegrationType.STASH, {
-      baseUrl: 'http://stash.new',
+      baseUrl: 'http://stash.old/base',
     });
 
     expect(upsert).toHaveBeenCalledWith({
@@ -229,7 +229,7 @@ describe('IntegrationsService', () => {
       update: expect.objectContaining({
         enabled: true,
         name: 'Local Stash',
-        baseUrl: 'http://stash.new',
+        baseUrl: 'http://stash.old/base',
         apiKey: 'existing-token',
         status: IntegrationStatus.NOT_CONFIGURED,
         lastHealthyAt: null,
@@ -240,7 +240,7 @@ describe('IntegrationsService', () => {
         type: IntegrationType.STASH,
         enabled: true,
         name: 'Local Stash',
-        baseUrl: 'http://stash.new',
+        baseUrl: 'http://stash.old/base',
         apiKey: 'existing-token',
         status: IntegrationStatus.NOT_CONFIGURED,
         lastHealthyAt: null,
@@ -458,6 +458,53 @@ describe('IntegrationsService', () => {
 
     expect(stashdbTestConnection).not.toHaveBeenCalled();
     expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it.each(['http://stash.new', 'http://stash.local:81', 'https://stash.local'])(
+    'does not send the stored API key to %s',
+    async (baseUrl) => {
+      findUnique.mockResolvedValue({
+        type: IntegrationType.STASH,
+        enabled: true,
+        baseUrl: 'http://stash.local',
+        apiKey: 'token',
+        status: IntegrationStatus.CONFIGURED,
+      });
+
+      const message = 'Enter the API key again';
+      await expect(
+        service.testIntegration(IntegrationType.STASH, { baseUrl }),
+      ).rejects.toThrow(message);
+      await expect(
+        service.upsert(IntegrationType.STASH, { baseUrl }),
+      ).rejects.toThrow(message);
+      expect(stashTestConnection).not.toHaveBeenCalled();
+      expect(upsert).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps working settings when a test of new ones fails', async () => {
+    findUnique.mockResolvedValue({
+      type: IntegrationType.WHISPARR,
+      enabled: true,
+      baseUrl: 'http://whisparr.local',
+      apiKey: 'token',
+      status: IntegrationStatus.CONFIGURED,
+    });
+    whisparrTestConnection.mockRejectedValue(new Error('no route'));
+
+    await expect(
+      service.testIntegration(IntegrationType.WHISPARR, {
+        baseUrl: 'http://typo.local',
+        apiKey: 'token',
+      }),
+    ).resolves.toMatchObject({
+      baseUrl: 'http://whisparr.local',
+      status: IntegrationStatus.ERROR,
+      lastErrorMessage: 'no route',
+    });
+    expect(upsert).not.toHaveBeenCalled();
+    expect(clearRuntimeHealth).not.toHaveBeenCalled();
   });
 
   it('stores error metadata when integration test fails', async () => {

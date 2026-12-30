@@ -146,6 +146,6 @@ After the first `edge` image publishes, an owner must make the `stasharr-portal`
 ## Branch Protection And CI Expectations
 
 - Treat the `CI` workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) as the baseline merge gate.
-- `CI` runs tests, backend and frontend builds, and a production Docker build on pull requests and pushes to `main`.
+- `CI` runs tests, backend and frontend builds, and a production Docker build on pull requests and pushes to `main`. It also fails when a production dependency has a critical advisory. Run `pnpm audit --prod` to see all of them.
 - Keep `main` green and avoid merging while required checks are failing.
 - If branch protection rules are adjusted, require `CI` for pull requests into `main` and keep the image publishing workflow enabled.

@@ -89,7 +89,6 @@ describe('integration settings', () => {
   it('tells when the settings were saved but the test failed', async () => {
     const failed = buildIntegration('STASH', { status: 'ERROR', lastErrorMessage: 'no route' });
     const { api, wrapper } = await open({
-      'PUT /api/integrations/STASH': failed,
       'POST /api/integrations/STASH/test': failed,
     });
     const checks = api.callsTo(RUNTIME).length;
@@ -101,10 +100,29 @@ describe('integration settings', () => {
     expect(text).toContain('no route');
     expect(api.callsTo(RUNTIME)).toHaveLength(checks + 1);
     // A blank field keeps the stored key.
-    expect(api.callsTo('PUT /api/integrations/STASH')[0].body).toEqual({
+    expect(api.callsTo('POST /api/integrations/STASH/test')[0].body).toEqual({
       enabled: true,
       baseUrl: 'http://service.local',
     });
+  });
+
+  it('keeps working settings and the typed ones when a test fails', async () => {
+    const { api, wrapper } = await open({
+      'POST /api/integrations/STASH/test': buildIntegration('STASH', {
+        status: 'ERROR',
+        lastErrorMessage: 'no route',
+      }),
+    });
+    const panel = wrapper.get(byTestId('integration-STASH'));
+    const baseUrl = panel.findAll<HTMLInputElement>('.p-inputtext')[1];
+    await baseUrl.setValue('http://typo.local');
+    await panel.get('form').trigger('submit');
+    await settle();
+    expect(panel.text()).toContain(
+      'The test failed, so Stash keeps its previous settings. no route',
+    );
+    expect(baseUrl.element.value).toBe('http://typo.local');
+    expect(api.callsTo('PUT /api/integrations/STASH')).toHaveLength(0);
   });
 
   it('runs one action at a time', async () => {

@@ -113,13 +113,23 @@ export function useIntegrations({ onChanged }: { onChanged?: () => void } = {}) 
   function saveAndTest(type: IntegrationType): Promise<boolean> {
     const label = integrationLabel(type);
     return run(type, 'saveAndTest', `Failed to save and test ${label}.`, async () => {
-      const payload = toPayload(type, forms[type]);
-      await updateIntegration(type, payload);
-      const tested = await testIntegration(type, payload);
-      await refresh(affectedForms(type));
-      return tested.status === 'CONFIGURED'
-        ? { severity: 'success', text: `${label} is ready.` }
-        : { severity: 'error', text: `${label} settings were saved, but the test failed.` };
+      const tested = await testIntegration(type, toPayload(type, forms[type]));
+      if (tested.status === 'CONFIGURED') {
+        await refresh(affectedForms(type));
+        return { severity: 'success', text: `${label} is ready.` };
+      }
+
+      await refresh();
+      if (integrations.value[type]?.status === 'CONFIGURED') {
+        // What was typed stays in the form, so that it can be corrected.
+        const reason = tested.lastErrorMessage ? ` ${tested.lastErrorMessage}` : '';
+        return {
+          severity: 'error',
+          text: `The test failed, so ${label} keeps its previous settings.${reason}`,
+        };
+      }
+      Object.assign(forms[type], toForm(type, integrations.value[type]));
+      return { severity: 'error', text: `${label} settings were saved, but the test failed.` };
     });
   }
 

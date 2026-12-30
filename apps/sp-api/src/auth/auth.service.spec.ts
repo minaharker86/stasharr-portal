@@ -1,7 +1,11 @@
 /* eslint-disable @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/require-await, @typescript-eslint/unbound-method */
 
 import * as argon2 from 'argon2';
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  HttpException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
@@ -50,8 +54,7 @@ describe('AuthService', () => {
       clearSessionCookie: jest.fn(),
     } as unknown as jest.Mocked<SessionCookieService>;
     loginAttemptService = {
-      assertAllowed: jest.fn(),
-      recordFailure: jest.fn(),
+      begin: jest.fn(),
       clear: jest.fn(),
     } as unknown as jest.Mocked<LoginAttemptService>;
 
@@ -141,7 +144,7 @@ describe('AuthService', () => {
       authenticated: true,
       username: 'local-admin',
     });
-    expect(loginAttemptService.clear).toHaveBeenCalledTimes(2);
+    expect(loginAttemptService.clear).toHaveBeenCalledTimes(1);
     expect(adminSessions).toHaveLength(1);
     expect(sessionCookieService.setSessionCookie).toHaveBeenCalledTimes(1);
   });
@@ -164,14 +167,10 @@ describe('AuthService', () => {
       createResponse(),
     );
 
-    expect(loginAttemptService.assertAllowed).toHaveBeenNthCalledWith(
-      1,
+    expect(loginAttemptService.begin).toHaveBeenCalledWith([
       'ip:10.0.0.42',
-    );
-    expect(loginAttemptService.assertAllowed).toHaveBeenNthCalledWith(
-      2,
       'login:10.0.0.42:local-admin',
-    );
+    ]);
   });
 
   it('fails login with a generic error when the password is incorrect', async () => {
@@ -190,9 +189,38 @@ describe('AuthService', () => {
       ),
     ).rejects.toBeInstanceOf(UnauthorizedException);
 
-    expect(loginAttemptService.recordFailure).toHaveBeenCalledTimes(2);
+    expect(loginAttemptService.begin).toHaveBeenCalledTimes(1);
     expect(loginAttemptService.clear).not.toHaveBeenCalled();
     expect(adminSessions).toHaveLength(0);
+  });
+
+  it('checks only five of many passwords sent at the same time', async () => {
+    adminUsers.push(
+      await createAdminUser('local-admin', 'correct-password-123'),
+    );
+    service = new AuthService(
+      prisma,
+      sessionCookieService,
+      new LoginAttemptService(),
+    );
+
+    const results = await Promise.allSettled(
+      Array.from({ length: 20 }, (_, index) =>
+        service.login(
+          { username: 'local-admin', password: `wrong-${index}` },
+          createRequest(),
+          createResponse(),
+        ),
+      ),
+    );
+
+    const statuses = results.map((result) =>
+      result.status === 'rejected'
+        ? (result.reason as HttpException).getStatus()
+        : 200,
+    );
+    expect(statuses.filter((status) => status === 401)).toHaveLength(5);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(15);
   });
 
   it('changes the password, removes other sessions, and invalidates the old password', async () => {
