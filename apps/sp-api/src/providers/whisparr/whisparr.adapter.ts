@@ -55,6 +55,9 @@ export interface WhisparrCreateMovieResult {
   movieId: number | null;
 }
 
+/** Whisparr works, but does not accept this movie. */
+export class WhisparrRefusedException extends BadGatewayException {}
+
 @Injectable()
 export class WhisparrAdapter {
   private static readonly DEFAULT_QUEUE_PAGE_SIZE = 50;
@@ -323,6 +326,33 @@ export class WhisparrAdapter {
     });
   }
 
+  /** The ids of the scenes and studios that must not be added. Adding one removes its exclusion. */
+  async getExcludedIds(
+    config: WhisparrAdapterBaseConfig,
+  ): Promise<Set<string>> {
+    return this.trackRuntimeHealth(async () => {
+      const payload = await this.fetchArrayPayload(
+        this.resolveExclusionsEndpoint(config.baseUrl),
+        config,
+      );
+      return new Set(
+        payload.map((entry) => {
+          const id =
+            entry && typeof entry === 'object'
+              ? (entry as Record<string, unknown>).foreignId
+              : null;
+          // Guessing here could add something that someone has excluded.
+          if (typeof id !== 'string') {
+            throw new BadGatewayException(
+              'Whisparr provider returned an exclusion without an id.',
+            );
+          }
+          return id;
+        }),
+      );
+    });
+  }
+
   async createMovie(
     input: WhisparrCreateMovieInput,
     config: WhisparrAdapterBaseConfig,
@@ -366,7 +396,9 @@ export class WhisparrAdapter {
       return result;
     } catch (error) {
       if (trackRuntimeHealth) {
-        await this.reportRuntimeFailure(error);
+        await (error instanceof WhisparrRefusedException
+          ? this.reportRuntimeSuccess()
+          : this.reportRuntimeFailure(error));
       }
       throw error;
     }
@@ -552,9 +584,10 @@ export class WhisparrAdapter {
           body: errorBody,
         })}`,
       );
-      throw new BadGatewayException(
-        `Whisparr provider returned ${response.status}: ${errorBody}`,
-      );
+      const message = `Whisparr provider returned ${response.status}: ${errorBody}`;
+      throw method === 'POST' && [400, 409, 422].includes(response.status)
+        ? new WhisparrRefusedException(message)
+        : new BadGatewayException(message);
     }
 
     let payload: unknown;
@@ -769,6 +802,14 @@ export class WhisparrAdapter {
     const parsed = new URL(baseUrl);
     const cleanPath = parsed.pathname.replace(/\/+$/, '');
     parsed.pathname = `${cleanPath}/api/v3/movie`;
+    parsed.search = '';
+    return parsed.toString();
+  }
+
+  private resolveExclusionsEndpoint(baseUrl: string): string {
+    const parsed = new URL(baseUrl);
+    const cleanPath = parsed.pathname.replace(/\/+$/, '');
+    parsed.pathname = `${cleanPath}/api/v3/exclusions`;
     parsed.search = '';
     return parsed.toString();
   }

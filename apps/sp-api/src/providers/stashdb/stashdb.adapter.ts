@@ -225,6 +225,14 @@ export interface StashdbScene {
   duration: number | null;
 }
 
+export interface StashdbNewScene {
+  id: string;
+  /** When the catalog added the scene. */
+  createdAt: Date;
+  /** Can be only a year or a month. */
+  releaseDate: string | null;
+}
+
 export interface StashdbSceneMetadata {
   id: string;
   title: string;
@@ -594,6 +602,59 @@ export class StashdbAdapter {
     config: StashdbAdapterSceneFeedConfig,
   ): Promise<StashdbTrendingScenesResult> {
     return this.getSceneFeed(config, config.sort, config.direction ?? 'DESC');
+  }
+
+  /** The scenes that the catalog added last, also those that have no title yet. */
+  async getNewestStudioScenes(
+    config: StashdbAdapterBaseConfig & {
+      studioId: string;
+      page: number;
+      perPage: number;
+    },
+  ): Promise<{ total: number; scenes: StashdbNewScene[] }> {
+    const query = `
+      query NewestStudioScenes($studioIds: [ID!]!, $page: Int!, $perPage: Int!) {
+        queryScenes(input: { sort: CREATED_AT, direction: DESC, page: $page, per_page: $perPage, studios: { value: $studioIds, modifier: INCLUDES } }) {
+          count
+          scenes {
+            id
+            created
+            release_date
+          }
+        }
+      }
+    `;
+    const payload = await this.executeQuery(config, query, {
+      studioIds: [config.studioId],
+      page: config.page,
+      perPage: config.perPage,
+    });
+    const result = payload.data?.queryScenes as
+      | { count?: unknown; scenes?: Record<string, unknown>[] }
+      | undefined;
+    if (typeof result?.count !== 'number' || !Array.isArray(result.scenes)) {
+      throw new BadGatewayException(
+        'StashDB returned an unexpected list of new scenes.',
+      );
+    }
+
+    return {
+      total: result.count,
+      scenes: result.scenes.map((scene) => {
+        const created = this.normalizeOptionalString(scene.created);
+        const createdAt = new Date(created ?? NaN);
+        if (typeof scene.id !== 'string' || Number.isNaN(createdAt.getTime())) {
+          throw new BadGatewayException(
+            'StashDB returned a scene without an id or a creation date.',
+          );
+        }
+        return {
+          id: scene.id,
+          createdAt,
+          releaseDate: this.normalizeOptionalString(scene.release_date),
+        };
+      }),
+    };
   }
 
   async searchTags(

@@ -46,6 +46,44 @@ describe('StashdbAdapter', () => {
     expect(runtimeHealthService.recordSuccess).not.toHaveBeenCalled();
   });
 
+  it('lists the newest scenes of a studio, also without a title', async () => {
+    const respond = (scene: Record<string, unknown>) =>
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            data: { queryScenes: { count: 1, scenes: [scene] } },
+          }),
+      } as Response);
+    const config = {
+      baseUrl: 'http://stashdb.local/graphql',
+      studioId: 'studio-1',
+      page: 1,
+      perPage: 100,
+    };
+
+    respond({
+      id: 'scene-1',
+      created: '2026-06-01T10:00:00Z',
+      release_date: '2026-06',
+    });
+    await expect(adapter.getNewestStudioScenes(config)).resolves.toEqual({
+      total: 1,
+      scenes: [
+        {
+          id: 'scene-1',
+          createdAt: new Date('2026-06-01T10:00:00Z'),
+          releaseDate: '2026-06',
+        },
+      ],
+    });
+
+    respond({ id: 'scene-1' });
+    await expect(adapter.getNewestStudioScenes(config)).rejects.toBeInstanceOf(
+      BadGatewayException,
+    );
+  });
+
   it('preserves nested Node fetch timeout causes in connectivity errors', async () => {
     const timeout = Object.assign(
       new Error('connect ETIMEDOUT 2606:4700::6810:85e5:443'),

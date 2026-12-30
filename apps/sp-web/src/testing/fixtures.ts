@@ -1,4 +1,5 @@
 import type { AuthStatusResponse } from '../core/api/auth.types';
+import type { StudioAutoRequest } from '../core/api/auto-request.types';
 import type {
   SceneExplorerItem,
   ScenesFeedResponse,
@@ -107,6 +108,19 @@ export const buildStudioDetails = (overrides: Partial<StudioDetails> = {}): Stud
   urls: [],
   parentStudio: null,
   childStudios: [],
+  ...overrides,
+});
+
+export const buildAutoRequest = (
+  overrides: Partial<StudioAutoRequest> = {},
+): StudioAutoRequest => ({
+  enabled: false,
+  maxPerDay: 5,
+  requestedToday: 0,
+  waiting: 0,
+  retrying: 0,
+  failed: 0,
+  defaultsReady: true,
   ...overrides,
 });
 

@@ -10,5 +10,6 @@ import { RequestsService } from './requests.service';
   imports: [IndexingModule, IntegrationsModule, WhisparrModule, StashdbModule],
   controllers: [RequestsController],
   providers: [RequestsService],
+  exports: [RequestsService],
 })
 export class RequestsModule {}
