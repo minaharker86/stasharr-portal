@@ -33,6 +33,17 @@ describe('SceneCard', () => {
     ]);
   });
 
+  it('has a checkbox only when it can be selected', async () => {
+    const wrapper = mount(SceneCard, { global, props: { item: buildScene(), link } });
+    expect(wrapper.find('.scene-select').exists()).toBe(false);
+
+    await wrapper.setProps({ selectable: true });
+    const checkbox = wrapper.get('.media-top > :first-child input');
+    expect(checkbox.attributes('aria-label')).toBe('Select Scene Title');
+    await checkbox.setValue(true);
+    expect(wrapper.emitted('update:selected')).toEqual([[true]]);
+  });
+
   it.each<[SceneStatusState, string, boolean]>([
     ['NOT_REQUESTED', 'Not Requested', false],
     ['REQUESTED', 'Requested', true],

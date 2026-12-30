@@ -1,7 +1,7 @@
 import Select from 'primevue/select';
 import type { StudioDetailsChild } from '../../core/api/discover.types';
 import { reply } from '../../testing/api';
-import { buildScenesFeed, buildStudioDetails } from '../../testing/fixtures';
+import { buildScene, buildScenesFeed, buildStudioDetails } from '../../testing/fixtures';
 import { field, openPage, pressEscape, settle, useRealTransitions } from '../../testing/open-page';
 
 const SCENES = 'GET /api/scenes';
@@ -187,6 +187,28 @@ describe('studio dialog', () => {
     await vi.waitFor(() => expect(dialog()).toBeNull());
     expect(url()).toBe('/scenes');
     expect(pageIsLocked()).toBe(false);
+  });
+
+  it('requests selected scenes, and only the request dialog closes on Escape', async () => {
+    useRealTransitions();
+    await open('/scenes?studio=studio-1', {
+      [SCENES]: buildScenesFeed([buildScene(), buildScene({ id: 'scene-2' })]),
+      'GET /api/requests/scene-1/options': reply(502),
+    });
+    dialog()!
+      .querySelectorAll<HTMLInputElement>('.scene-select input')
+      .forEach((box) => box.click());
+    await settle();
+    expect(inDialog('.selection-count').textContent).toContain('2 scenes selected');
+    inDialog('.selection-request').click();
+    await settle();
+    const requestDialog = () => document.querySelector('.request-dialog');
+    expect(requestDialog()?.textContent).toContain('2 scenes');
+
+    pressEscape();
+    await vi.waitFor(() => expect(requestDialog()).toBeNull());
+    expect(dialog()).not.toBeNull();
+    expect(inDialog('.selection-count').textContent).toContain('2 scenes selected');
   });
 
   it('keeps the page behind it still when another studio opens', async () => {
