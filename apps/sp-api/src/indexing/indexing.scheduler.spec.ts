@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { IndexingService } from './indexing.service';
 import { IndexingScheduler } from './indexing.scheduler';
+import { StudioIndexService } from './studio-index.service';
 
 function createIndexingServiceMock(): jest.Mocked<
   Pick<
@@ -35,6 +36,9 @@ function createIndexingServiceMock(): jest.Mocked<
     }),
   };
 }
+
+const syncIfDue = jest.fn().mockResolvedValue(null);
+const studioIndexService = { syncIfDue } as unknown as StudioIndexService;
 
 async function flushPromises(): Promise<void> {
   await Promise.resolve();
@@ -82,6 +86,7 @@ describe('IndexingScheduler', () => {
     indexingService.syncMetadataBackfill.mockReturnValueOnce(firstRun);
     const scheduler = new IndexingScheduler(
       indexingService as unknown as IndexingService,
+      studioIndexService,
     );
 
     scheduler.handleMetadataBackfill();
@@ -99,6 +104,17 @@ describe('IndexingScheduler', () => {
     scheduler.handleMetadataBackfill();
 
     expect(indexingService.syncMetadataBackfill).toHaveBeenCalledTimes(2);
+  });
+
+  it('checks the studio index at startup', async () => {
+    const scheduler = new IndexingScheduler(
+      createIndexingServiceMock() as unknown as IndexingService,
+      studioIndexService,
+    );
+    syncIfDue.mockClear();
+    scheduler.onApplicationBootstrap();
+    await flushPromises();
+    expect(syncIfDue).toHaveBeenCalledTimes(1);
   });
 
   it('logs memory usage for scheduler jobs when enabled', async () => {
@@ -132,6 +148,7 @@ describe('IndexingScheduler', () => {
     });
     const scheduler = new IndexingScheduler(
       indexingService as unknown as IndexingService,
+      studioIndexService,
     );
 
     scheduler.handleMetadataBackfill();
@@ -183,6 +200,7 @@ describe('IndexingScheduler', () => {
     );
     const scheduler = new IndexingScheduler(
       indexingService as unknown as IndexingService,
+      studioIndexService,
     );
 
     scheduler.handleMetadataBackfill();
@@ -227,6 +245,7 @@ describe('IndexingScheduler', () => {
     const indexingService = createIndexingServiceMock();
     const scheduler = new IndexingScheduler(
       indexingService as unknown as IndexingService,
+      studioIndexService,
     );
 
     scheduler.handleMetadataBackfill();

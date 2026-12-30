@@ -66,6 +66,20 @@ const JOB_DEFINITIONS: Record<string, JobDefinition> = {
     cadence: 'Every 10 seconds with backlog, otherwise every 30 minutes',
     triggerJob: 'metadata',
   },
+  'studio-index-stashdb': {
+    label: 'StashDB Studios',
+    purpose:
+      'Copies the studios of StashDB with their scene counts, so that empty ones can be hidden.',
+    cadence: 'Once a day, or an hour after a failure',
+    triggerJob: null,
+  },
+  'studio-index-fansdb': {
+    label: 'FansDB Studios',
+    purpose:
+      'Copies the studios of FansDB with their scene counts, so that empty ones can be hidden.',
+    cadence: 'Once a day, or an hour after a failure',
+    triggerJob: null,
+  },
 };
 
 export function describeJob(job: IndexingJobStatusResponse): IndexingJob {

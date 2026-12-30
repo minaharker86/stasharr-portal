@@ -97,6 +97,14 @@ export class SyncStateService {
     });
   }
 
+  /** Keeps the lease of a long job, so that a crash still frees the job soon. */
+  async extendLease(jobName: string, leaseMs: number): Promise<void> {
+    await this.prisma.syncState.update({
+      where: { jobName },
+      data: { leaseUntil: new Date(Date.now() + leaseMs) },
+    });
+  }
+
   async markSuccess(
     jobName: string,
     input?: SyncStateSuccessInput,

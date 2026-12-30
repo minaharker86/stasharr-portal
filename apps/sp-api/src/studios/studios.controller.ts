@@ -17,6 +17,7 @@ export class StudiosController {
       sort: query.sort,
       direction: query.direction,
       favoritesOnly: query.favoritesOnly,
+      hideEmpty: query.hideEmpty,
     });
   }
 

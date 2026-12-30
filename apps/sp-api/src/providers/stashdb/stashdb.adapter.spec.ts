@@ -1183,6 +1183,8 @@ describe('StashdbAdapter', () => {
                   id: 'studio-1',
                   name: 'Studio One',
                   is_favorite: true,
+                  created: '2024-01-01T00:00:00Z',
+                  updated: '2024-02-01T00:00:00Z',
                   parent: {
                     id: 'parent-1',
                     name: 'Parent Studio',
@@ -1237,6 +1239,8 @@ describe('StashdbAdapter', () => {
           id: 'studio-1',
           name: 'Studio One',
           isFavorite: true,
+          createdAt: '2024-01-01T00:00:00Z',
+          updatedAt: '2024-02-01T00:00:00Z',
           imageUrl: 'https://studio-large.jpg',
           parentStudio: { id: 'parent-1', name: 'Parent Studio' },
           childStudios: [
@@ -1248,6 +1252,8 @@ describe('StashdbAdapter', () => {
           id: 'parent-1',
           name: 'Parent Studio',
           isFavorite: false,
+          createdAt: null,
+          updatedAt: null,
           imageUrl: null,
           parentStudio: null,
           childStudios: [{ id: 'studio-1', name: 'Studio One' }],
@@ -1272,6 +1278,47 @@ describe('StashdbAdapter', () => {
       perPage: 25,
       name: 'studio',
     });
+  });
+
+  it('counts the scenes of several studios in one request', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({ data: { s0: { count: 12 }, s1: { count: 0 } } }),
+    } as Response);
+
+    await expect(
+      adapter.getStudioSceneCounts(['studio-1', 'studio-2'], {
+        baseUrl: 'http://stashdb.local/graphql',
+      }),
+    ).resolves.toEqual(
+      new Map([
+        ['studio-1', 12],
+        ['studio-2', 0],
+      ]),
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(
+      (fetchMock.mock.calls[0] as [string, { body: string }])[1].body,
+    ) as { query: string; variables: Record<string, string> };
+    expect(body.query).toContain(
+      's1: queryScenes(input: { parentStudio: $id1 }) { count }',
+    );
+    expect(body.variables).toEqual({ id0: 'studio-1', id1: 'studio-2' });
+  });
+
+  it('does not treat a missing scene count as an empty studio', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ data: { s0: null } }),
+    } as Response);
+
+    await expect(
+      adapter.getStudioSceneCounts(['studio-1'], {
+        baseUrl: 'http://stashdb.local/graphql',
+      }),
+    ).rejects.toThrow('did not return a scene count for studio studio-1');
   });
 
   it('builds performer-scoped scenes query with optional filters', async () => {

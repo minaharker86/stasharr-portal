@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { StudioIndexService } from '../indexing/studio-index.service';
 import { CatalogProviderService } from '../providers/catalog/catalog-provider.service';
 import { StashdbAdapter } from '../providers/stashdb/stashdb.adapter';
 import { StudiosService } from './studios.service';
@@ -13,6 +14,11 @@ describe('StudiosService', () => {
     getStudioById: jest.fn(),
   } as unknown as StashdbAdapter;
 
+  const findStudios = jest.fn();
+  const studioIndexService = {
+    findStudios,
+  } as unknown as StudioIndexService;
+
   const stashdbIntegration = {
     integrationType: 'STASHDB',
     providerKey: 'STASHDB',
@@ -25,7 +31,12 @@ describe('StudiosService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new StudiosService(catalogProviderService, stashdbAdapter);
+    findStudios.mockResolvedValue(null);
+    service = new StudiosService(
+      catalogProviderService,
+      stashdbAdapter,
+      studioIndexService,
+    );
 
     catalogProviderService.getConfiguredCatalogProvider = jest
       .fn()
@@ -98,6 +109,7 @@ describe('StudiosService', () => {
       page: 1,
       perPage: 24,
       hasMore: false,
+      sceneCountsReady: false,
       items: [
         {
           id: 'studio-1',
@@ -106,6 +118,7 @@ describe('StudiosService', () => {
           imageUrl: 'http://studio-image',
           parentStudio: null,
           childStudios: [{ id: 'child-1', name: 'Studio Child' }],
+          sceneCount: null,
         },
       ],
     });
@@ -120,6 +133,43 @@ describe('StudiosService', () => {
       direction: 'ASC',
       favoritesOnly: false,
     });
+  });
+
+  it('serves studios from the index once it is ready', async () => {
+    findStudios.mockResolvedValue({
+      total: 30,
+      studios: [
+        {
+          id: 'studio-1',
+          name: 'Studio One',
+          isFavorite: false,
+          imageUrl: null,
+          parentStudio: null,
+          childStudios: [],
+          sceneCount: 12,
+        },
+      ],
+    });
+
+    await expect(
+      service.getStudiosFeed(1, 24, { hideEmpty: true }),
+    ).resolves.toMatchObject({
+      total: 30,
+      hasMore: true,
+      sceneCountsReady: true,
+      items: [{ id: 'studio-1', sceneCount: 12 }],
+    });
+
+    expect(findStudios).toHaveBeenCalledWith(stashdbIntegration, {
+      page: 1,
+      perPage: 24,
+      name: undefined,
+      sort: 'NAME',
+      direction: 'ASC',
+      favoritesOnly: false,
+      hideEmpty: true,
+    });
+    expect(stashdbAdapter.getStudiosFeed).not.toHaveBeenCalled();
   });
 
   it('forwards selected studios filters to stashdb adapter', async () => {

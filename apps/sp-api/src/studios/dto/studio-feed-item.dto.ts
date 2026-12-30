@@ -10,4 +10,6 @@ export interface StudioFeedItemDto {
   imageUrl: string | null;
   parentStudio: StudioFeedChildDto | null;
   childStudios: StudioFeedChildDto[];
+  /** Includes direct child studios. Null until the studio index is ready. */
+  sceneCount: number | null;
 }

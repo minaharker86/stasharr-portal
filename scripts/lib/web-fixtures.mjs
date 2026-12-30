@@ -54,6 +54,7 @@ const studio = (index) => ({
   imageUrl: index === 3 ? null : image('240x80', `Studio ${index}`),
   parentStudio: index === 2 ? { id: 'studio-1', name: 'Studio 1' } : null,
   childStudios: index === 1 ? list(3, (n) => ({ id: `studio-${n + 1}`, name: `Studio ${n + 1}` })) : [],
+  sceneCount: (index * 137) % 1500,
 });
 
 const sceneDetails = {
@@ -324,7 +325,7 @@ export function resolveFixture(method, path, state) {
     case 'GET /api/performers/studios':
       return ok(list(2, (n) => ({ id: `studio-${n}`, name: `Studio ${n}`, childStudios: [] })));
     case 'GET /api/studios':
-      return ok(feed(list(12, studio)));
+      return ok({ ...feed(list(12, studio)), sceneCountsReady: true });
   }
 
   if (method !== 'GET') {

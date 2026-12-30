@@ -291,6 +291,8 @@ export interface StudioFeedItem {
   imageUrl: string | null;
   parentStudio: StudioFeedChild | null;
   childStudios: StudioFeedChild[];
+  /** Includes direct child studios. Null until the studio index is ready. */
+  sceneCount: number | null;
 }
 
 export interface StudioFeedResponse {
@@ -298,6 +300,8 @@ export interface StudioFeedResponse {
   page: number;
   perPage: number;
   hasMore: boolean;
+  /** False until the studio index is ready. Empty studios cannot be hidden before. */
+  sceneCountsReady: boolean;
   items: StudioFeedItem[];
 }
 

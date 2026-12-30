@@ -5,5 +5,7 @@ export interface StudioFeedResponseDto {
   page: number;
   perPage: number;
   hasMore: boolean;
+  /** False until the studio index is ready. Empty studios cannot be hidden before. */
+  sceneCountsReady: boolean;
   items: StudioFeedItemDto[];
 }

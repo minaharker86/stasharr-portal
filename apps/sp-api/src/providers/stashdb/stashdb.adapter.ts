@@ -132,12 +132,16 @@ export interface StashdbStudiosFeedConfig extends StashdbAdapterBaseConfig {
   direction?: StashdbSortDirection;
   name?: string;
   favoritesOnly?: boolean;
+  /** False for background work, which must not change the health of the catalog. */
+  trackRuntimeHealth?: boolean;
 }
 
 export interface StashdbStudioFeedItem {
   id: string;
   name: string;
   isFavorite: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
   imageUrl: string | null;
   parentStudio: {
     id: string;
@@ -380,6 +384,8 @@ interface StashdbGraphqlResponse {
         id?: unknown;
         name?: unknown;
         is_favorite?: unknown;
+        created?: unknown;
+        updated?: unknown;
         images?: Array<{
           id?: unknown;
           url?: unknown;
@@ -762,6 +768,8 @@ export class StashdbAdapter {
             id
             name
             is_favorite
+            created
+            updated
             images {
               id
               url
@@ -789,7 +797,12 @@ export class StashdbAdapter {
       variables.name = normalizedName;
     }
 
-    const payload = await this.executeQuery(config, query, variables);
+    const payload = await this.executeQuery(
+      config,
+      query,
+      variables,
+      config.trackRuntimeHealth,
+    );
     const total =
       typeof payload.data?.queryStudios?.count === 'number'
         ? payload.data.queryStudios.count
@@ -824,6 +837,8 @@ export class StashdbAdapter {
           id: studio.id,
           name: studio.name,
           isFavorite: studio.is_favorite === true,
+          createdAt: this.normalizeOptionalString(studio.created),
+          updatedAt: this.normalizeOptionalString(studio.updated),
           imageUrl:
             this.selectPrimaryImage(this.normalizeImages(studio.images))?.url ??
             null,
@@ -844,6 +859,51 @@ export class StashdbAdapter {
       total,
       studios,
     };
+  }
+
+  /**
+   * Counts the scenes of several studios in one request. Scenes of direct child studios count
+   * too. Fails when a count is missing, so that a studio never looks empty by mistake.
+   */
+  async getStudioSceneCounts(
+    studioIds: string[],
+    config: StashdbAdapterBaseConfig,
+  ): Promise<Map<string, number>> {
+    if (studioIds.length === 0) {
+      return new Map();
+    }
+
+    const declarations = studioIds.map((_, index) => `$id${index}: String!`);
+    const fields = studioIds.map(
+      (_, index) =>
+        `s${index}: queryScenes(input: { parentStudio: $id${index} }) { count }`,
+    );
+    const query = `
+      query StudioSceneCounts(${declarations.join(', ')}) {
+        ${fields.join('\n        ')}
+      }
+    `;
+    const variables = Object.fromEntries(
+      studioIds.map((id, index) => [`id${index}`, id]),
+    );
+
+    const payload = await this.executeQuery(config, query, variables, false);
+    const data = (payload.data ?? {}) as Record<
+      string,
+      { count?: unknown } | null | undefined
+    >;
+
+    return new Map(
+      studioIds.map((id, index) => {
+        const count = data[`s${index}`]?.count;
+        if (typeof count !== 'number') {
+          throw new BadGatewayException(
+            `StashDB did not return a scene count for studio ${id}.`,
+          );
+        }
+        return [id, count];
+      }),
+    );
   }
 
   async getPerformerById(

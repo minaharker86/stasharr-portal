@@ -7,6 +7,7 @@ import { reportResize } from '../../testing/resize-observer';
 
 const FEED = 'GET /api/studios';
 const STORAGE_KEY = 'sp-studios-display';
+const HIDE_EMPTY_KEY = 'sp-studios-hide-empty';
 const TOTAL = 60;
 
 const buildStudio = (index: number): StudioFeedItem => ({
@@ -16,6 +17,7 @@ const buildStudio = (index: number): StudioFeedItem => ({
   imageUrl: null,
   parentStudio: index === 1 ? { id: 'parent', name: 'Parent Co' } : null,
   childStudios: [],
+  sceneCount: 1000 + index,
 });
 
 function buildPage({ params }: { params: Record<string, string> }): StudioFeedResponse {
@@ -28,6 +30,7 @@ function buildPage({ params }: { params: Record<string, string> }): StudioFeedRe
     page,
     perPage,
     hasMore: page * perPage < TOTAL,
+    sceneCountsReady: true,
     items: Array.from({ length: count }, (_, i) => buildStudio(start + i + 1)),
   };
 }
@@ -186,6 +189,7 @@ describe('studios page', () => {
     expect(row.text()).toContain('Parent Co');
     expect(row.findAll('a').map((link) => link.attributes('href'))).toEqual([
       '/studio/studio-1',
+      '/studio/parent',
       '/studio/studio-1',
     ]);
     await click(wrapper, '.studio-table tbody button');
@@ -193,6 +197,49 @@ describe('studios page', () => {
       favorite: true,
     });
     expect(row.find('.pi-star-fill').exists()).toBe(true);
+  });
+
+  it('opens the parent studio in the dialog', async () => {
+    window.localStorage.setItem(STORAGE_KEY, 'table');
+    const { wrapper, requests, url } = await open('/studios', {
+      'GET /api/studios/parent': buildStudioDetails({ id: 'parent', name: 'Parent Co' }),
+      'GET /api/scenes': buildScenesFeed([]),
+    });
+    await click(wrapper, '.table-parent');
+    expect(url()).toBe('/studios?studio=parent');
+    expect(document.querySelector('.studio-dialog')!.textContent).toContain('Parent Co');
+    expect(requests()).toHaveLength(1);
+  });
+
+  it('shows the scene counts, hides empty studios from the first page and remembers it', async () => {
+    window.localStorage.setItem(STORAGE_KEY, 'table');
+    const { wrapper, api, requests, url } = await open('/studios?page=2');
+    expect(wrapper.get('td.scenes-column').text()).toBe((1026).toLocaleString());
+    expect(api.callsTo(FEED)[0]!.params).not.toHaveProperty('hideEmpty', 'true');
+    await wrapper.get('#studios-hide-empty').setValue(true);
+    await settle();
+    expect(window.localStorage.getItem(HIDE_EMPTY_KEY)).toBe('true');
+    expect(url()).toBe('/studios');
+    expect(requests()).toEqual([
+      [2, 25],
+      [1, 25],
+    ]);
+    expect(String(api.callsTo(FEED).at(-1)!.params.hideEmpty)).toBe('true');
+    expect(wrapper.find('.counts-pending').exists()).toBe(false);
+  });
+
+  it('explains why empty studios are still there before the counts are ready', async () => {
+    window.localStorage.setItem(HIDE_EMPTY_KEY, 'true');
+    const { wrapper, api } = await open('/studios', {
+      [FEED]: (call: { params: Record<string, string> }) => {
+        const page = buildPage(call);
+        const items = page.items.map((item) => ({ ...item, sceneCount: null }));
+        return { ...page, items, sceneCountsReady: false };
+      },
+    });
+    expect(String(api.callsTo(FEED)[0]!.params.hideEmpty)).toBe('true');
+    expect(wrapper.get('.counts-pending').text()).toContain('still being collected');
+    expect(wrapper.get('.studio-card').text()).not.toContain('Scenes:');
   });
 
   it('tries the same page again after a failure', async () => {

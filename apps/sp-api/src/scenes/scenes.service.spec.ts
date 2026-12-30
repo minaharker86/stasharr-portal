@@ -1,4 +1,5 @@
 import { IntegrationStatus, IntegrationType } from '@prisma/client';
+import { StudioIndexService } from '../indexing/studio-index.service';
 import { IntegrationsService } from '../integrations/integrations.service';
 import { CatalogProviderService } from '../providers/catalog/catalog-provider.service';
 import { StashAdapter } from '../providers/stash/stash.adapter';
@@ -37,6 +38,11 @@ describe('ScenesService', () => {
     findMovieByStashId: jest.fn(),
     buildSceneViewUrl: jest.fn(),
   } as unknown as WhisparrAdapter;
+
+  const setFavorite = jest.fn();
+  const studioIndexService = {
+    setFavorite,
+  } as unknown as StudioIndexService;
 
   const stashdbIntegration = {
     enabled: true,
@@ -87,6 +93,7 @@ describe('ScenesService', () => {
       sceneStatusService,
       stashAdapter,
       whisparrAdapter,
+      studioIndexService,
     );
 
     integrationsService.findOne = jest
@@ -563,5 +570,6 @@ describe('ScenesService', () => {
         apiKey: stashdbIntegration.apiKey,
       },
     );
+    expect(setFavorite).toHaveBeenCalledWith('STASHDB', 'studio-1', true);
   });
 });
