@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { IntegrationStatus, IntegrationType } from '@prisma/client';
+import { StudioIndexService } from '../indexing/studio-index.service';
 import { IntegrationsService } from '../integrations/integrations.service';
 import { CatalogProviderService } from '../providers/catalog/catalog-provider.service';
 import { type CatalogProviderKey } from '../providers/catalog/catalog-provider.util';
@@ -38,6 +39,7 @@ export class ScenesService {
     private readonly sceneStatusService: SceneStatusService,
     private readonly stashAdapter: StashAdapter,
     private readonly whisparrAdapter: WhisparrAdapter,
+    private readonly studioIndexService: StudioIndexService,
   ) {}
 
   async getScenesFeed(
@@ -167,7 +169,7 @@ export class ScenesService {
 
     const catalogProvider =
       await this.catalogProviderService.getConfiguredCatalogProvider();
-    return this.stashdbAdapter.favoriteStudio(
+    const result = await this.stashdbAdapter.favoriteStudio(
       normalizedStudioId,
       favorite,
       {
@@ -175,6 +177,12 @@ export class ScenesService {
         apiKey: catalogProvider.apiKey,
       },
     );
+    await this.studioIndexService.setFavorite(
+      catalogProvider.providerKey,
+      normalizedStudioId,
+      result.favorited,
+    );
+    return result;
   }
 
   private async resolveStashAvailability(

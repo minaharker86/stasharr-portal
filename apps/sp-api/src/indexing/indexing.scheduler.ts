@@ -7,6 +7,7 @@ import {
   IndexingDiagnosticsSnapshot,
   IndexingService,
 } from './indexing.service';
+import { StudioIndexService } from './studio-index.service';
 
 type MemoryUsageSnapshot = ReturnType<typeof process.memoryUsage>;
 
@@ -28,12 +29,16 @@ export class IndexingScheduler implements OnApplicationBootstrap {
   private lastHeapSnapshotAt = 0;
   private heapSnapshotsWritten = 0;
 
-  constructor(private readonly indexingService: IndexingService) {}
+  constructor(
+    private readonly indexingService: IndexingService,
+    private readonly studioIndexService: StudioIndexService,
+  ) {}
 
   onApplicationBootstrap(): void {
     this.runInBackground('bootstrap', () =>
       this.indexingService.bootstrapIndex('startup'),
     );
+    this.handleStudioIndexSync();
   }
 
   @Interval(30_000)
@@ -61,6 +66,14 @@ export class IndexingScheduler implements OnApplicationBootstrap {
   handleMetadataBackfill(): void {
     this.runInBackground('metadata-backfill', () =>
       this.indexingService.syncMetadataBackfill('interval'),
+    );
+  }
+
+  /** Checks often, so that a new catalog does not wait long. The sync itself runs once a day. */
+  @Interval(5 * 60_000)
+  handleStudioIndexSync(): void {
+    this.runInBackground('studio-index', () =>
+      this.studioIndexService.syncIfDue(),
     );
   }
 

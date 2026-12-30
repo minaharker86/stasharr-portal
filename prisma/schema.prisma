@@ -152,6 +152,32 @@ model LibrarySceneIndex {
   @@index([lastSyncedAt])
 }
 
+/// Studios of a catalog provider with their scene counts, which the provider cannot filter by.
+model StudioIndex {
+  /// The catalog provider that the studio comes from, such as STASHDB.
+  providerKey      String
+  id               String
+  name             String
+  /// Lowercase name, so that the order does not depend on the collation of the database.
+  sortName         String
+  imageUrl         String?
+  parentStudioId   String?
+  parentStudioName String?
+  /// List of { id, name }.
+  childStudios     Json      @default("[]")
+  isFavorite       Boolean   @default(false)
+  /// Includes the scenes of direct child studios.
+  sceneCount       Int
+  catalogCreatedAt DateTime?
+  catalogUpdatedAt DateTime?
+  lastSyncedAt     DateTime
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@id([providerKey, id])
+  @@index([providerKey, sortName, id])
+}
+
 model HomeRail {
   id          String              @id @default(cuid())
   key         HomeRailKey?        @unique

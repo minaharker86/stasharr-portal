@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Paginator from 'primevue/paginator';
 import SelectButton from 'primevue/selectbutton';
+import ToggleSwitch from 'primevue/toggleswitch';
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { favoriteStudio, getStudiosFeed } from '../../core/api/discover.api';
 import type { StudioFeedItem } from '../../core/api/discover.types';
@@ -80,6 +81,10 @@ async function changeLayout(change: () => void, page: number): Promise<void> {
   pendingPage.value = null;
 }
 
+function setHideEmpty(hideEmpty: boolean): void {
+  void changeLayout(() => display.setHideEmpty(hideEmpty), 1);
+}
+
 function goToPage(page: number, options?: { replace: boolean }): Promise<void> {
   return update({ page: page > 1 ? String(page) : null }, options);
 }
@@ -117,12 +122,23 @@ function measureColumns(): number {
 
 // --- Studios ---
 
+const query = computed(() => ({ ...filters.value.feed, hideEmpty: display.hideEmpty }));
+const sceneCountsReady = ref(true);
+
+async function loadStudios(page: number, perPage: number, signal: AbortSignal) {
+  const response = await getStudiosFeed(page, perPage, query.value, signal);
+  if (!signal.aborted) {
+    sceneCountsReady.value = response.sceneCountsReady;
+  }
+  return response;
+}
+
 const feed = useInfiniteFeed<StudioFeedItem>({
-  load: (page, signal) => getStudiosFeed(page, FEED_PAGE_SIZE, filters.value.feed, signal),
+  load: (page, signal) => loadStudios(page, FEED_PAGE_SIZE, signal),
   errorMessages: { first: FEED_ERROR, more: 'Failed to load more studios.' },
 });
 const pages = usePagedList<StudioFeedItem>({
-  load: (page, perPage, signal) => getStudiosFeed(page, perPage, filters.value.feed, signal),
+  load: loadStudios,
   errorMessage: FEED_ERROR,
   // Happens after removing a favorite, and with old links.
   onPastEnd: (lastPage) => void goToPage(lastPage, { replace: true }),
@@ -142,12 +158,12 @@ onMounted(() => {
 
   watch(
     [
-      () => JSON.stringify([display.mode, filters.value.feed]),
+      () => JSON.stringify([display.mode, query.value]),
       () => paged.value && currentPage.value,
       () => paged.value && rowsPerPage.value,
     ],
-    ([query], [previousQuery]) => {
-      if (query !== previousQuery) {
+    ([list], [previousList]) => {
+      if (list !== previousList) {
         pages.clear();
       }
       if (paged.value) {
@@ -216,6 +232,18 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
       @update:favorites-only="updateFilters({ fav: $event ? '1' : null })"
     >
       <div class="control-field">
+        <span class="control-label">Has Scenes</span>
+        <div class="hide-empty-row">
+          <ToggleSwitch
+            input-id="studios-hide-empty"
+            :model-value="display.hideEmpty"
+            @update:model-value="setHideEmpty"
+          />
+          <label for="studios-hide-empty">Hide empty studios</label>
+        </div>
+      </div>
+
+      <div class="control-field">
         <span id="studios-display-label" class="control-label">Display</span>
         <SelectButton
           class="display-toggle"
@@ -229,6 +257,10 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
         />
       </div>
     </DirectoryControls>
+
+    <p v-if="display.hideEmpty && !sceneCountsReady" class="counts-pending" role="status">
+      Scene counts are still being collected, so studios without scenes are shown for now.
+    </p>
 
     <FeedView
       :key="paged ? 'pages' : 'feed'"
@@ -251,6 +283,7 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
                 </button>
               </th>
               <th scope="col">Parent Studio</th>
+              <th scope="col" class="scenes-column">Scenes</th>
               <th scope="col" class="actions-column">Actions</th>
             </tr>
           </thead>
@@ -271,7 +304,16 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
               <td>
                 <StudioLink class="table-name" :studio-id="item.id">{{ item.name }}</StudioLink>
               </td>
-              <td>{{ item.parentStudio?.name ?? '—' }}</td>
+              <td>
+                <StudioLink
+                  v-if="item.parentStudio"
+                  class="table-parent"
+                  :studio-id="item.parentStudio.id"
+                  >{{ item.parentStudio.name }}</StudioLink
+                >
+                <template v-else>—</template>
+              </td>
+              <td class="scenes-column">{{ item.sceneCount?.toLocaleString() ?? '—' }}</td>
               <td class="actions-column">
                 <div class="table-actions">
                   <FavoriteButton
@@ -336,6 +378,9 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
 
           <div class="studio-meta">
             <p class="studio-name">{{ item.name }}</p>
+            <p v-if="item.sceneCount !== null" class="child-summary">
+              Scenes: {{ item.sceneCount.toLocaleString() }}
+            </p>
             <template v-if="item.childStudios.length > 0">
               <p class="child-summary">Child studios: {{ item.childStudios.length }}</p>
               <div class="child-chips">
@@ -396,7 +441,23 @@ header .state {
 }
 
 .controls {
-  --directory-controls-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  --directory-controls-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto auto auto;
+}
+
+.hide-empty-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+}
+
+.hide-empty-row label {
+  cursor: pointer;
+}
+
+.counts-pending {
+  margin-top: 0.9rem;
+  color: var(--text-muted);
 }
 
 .state {
@@ -544,6 +605,12 @@ tbody tr:hover {
   width: 5.5rem;
 }
 
+.scenes-column {
+  width: 6.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .actions-column {
   width: 6.5rem;
 }
@@ -570,7 +637,13 @@ tbody tr:hover {
   text-decoration: none;
 }
 
-.table-name:hover {
+.table-parent {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.table-name:hover,
+.table-parent:hover {
   text-decoration: underline;
 }
 
@@ -608,6 +681,7 @@ tbody tr:hover {
 }
 
 .table-name:focus-visible,
+.table-parent:focus-visible,
 .name-sort:focus-visible,
 .table-action:focus-visible {
   outline: 2px solid var(--focus-ring);

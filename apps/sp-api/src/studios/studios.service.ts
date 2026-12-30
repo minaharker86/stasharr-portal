@@ -1,10 +1,23 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { CatalogProviderService } from '../providers/catalog/catalog-provider.service';
+import {
+  StudioIndexService,
+  type StudioIndexQuery,
+} from '../indexing/studio-index.service';
+import {
+  CatalogProviderService,
+  type ConfiguredCatalogProvider,
+} from '../providers/catalog/catalog-provider.service';
 import { StashdbSortDirection } from '../providers/stashdb/stashdb.adapter';
 import { StashdbAdapter } from '../providers/stashdb/stashdb.adapter';
 import { StudioDetailsDto } from './dto/studio-details.dto';
+import { StudioFeedItemDto } from './dto/studio-feed-item.dto';
 import { StudioFeedResponseDto } from './dto/studio-feed-response.dto';
 import { StudioSort } from './dto/studios-query.dto';
+
+interface StudioList {
+  total: number;
+  studios: StudioFeedItemDto[];
+}
 
 @Injectable()
 export class StudiosService {
@@ -16,6 +29,7 @@ export class StudiosService {
   constructor(
     private readonly catalogProviderService: CatalogProviderService,
     private readonly stashdbAdapter: StashdbAdapter,
+    private readonly studioIndexService: StudioIndexService,
   ) {}
 
   async getStudiosFeed(
@@ -26,36 +40,58 @@ export class StudiosService {
       sort?: StudioSort;
       direction?: StashdbSortDirection;
       favoritesOnly?: boolean;
+      hideEmpty?: boolean;
     },
   ): Promise<StudioFeedResponseDto> {
-    const config = await this.getActiveCatalogConfig();
-
-    const studios = await this.stashdbAdapter.getStudiosFeed({
-      baseUrl: config.baseUrl,
-      apiKey: config.apiKey,
+    const provider =
+      await this.catalogProviderService.getConfiguredCatalogProvider();
+    const query = {
       page,
       perPage,
       name: filters?.name,
       sort: filters?.sort ?? StudiosService.DEFAULT_SORT,
       direction: filters?.direction ?? StudiosService.DEFAULT_DIRECTION,
       favoritesOnly: filters?.favoritesOnly === true,
-    });
+    };
 
-    const hasMore = page * perPage < studios.total;
+    const indexed = await this.studioIndexService.findStudios(provider, {
+      ...query,
+      hideEmpty: filters?.hideEmpty === true,
+    });
+    const { total, studios }: StudioList =
+      indexed ?? (await this.loadLive(provider, query));
 
     return {
-      total: studios.total,
+      total,
       page,
       perPage,
-      hasMore,
-      items: studios.studios.map((studio) => ({
+      hasMore: page * perPage < total,
+      sceneCountsReady: indexed !== null,
+      items: studios.map((studio) => ({
         id: studio.id,
         name: studio.name,
         isFavorite: studio.isFavorite,
         imageUrl: studio.imageUrl,
         parentStudio: studio.parentStudio,
         childStudios: studio.childStudios,
+        sceneCount: studio.sceneCount,
       })),
+    };
+  }
+
+  /** The catalog has no scene counts in its list of studios. */
+  private async loadLive(
+    { baseUrl, apiKey }: ConfiguredCatalogProvider,
+    query: Omit<StudioIndexQuery, 'hideEmpty'>,
+  ): Promise<StudioList> {
+    const { total, studios } = await this.stashdbAdapter.getStudiosFeed({
+      baseUrl,
+      apiKey,
+      ...query,
+    });
+    return {
+      total,
+      studios: studios.map((studio) => ({ ...studio, sceneCount: null })),
     };
   }
 

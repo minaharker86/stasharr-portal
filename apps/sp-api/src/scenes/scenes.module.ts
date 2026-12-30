@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { IndexingModule } from '../indexing/indexing.module';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { StashModule } from '../providers/stash/stash.module';
 import { StashdbModule } from '../providers/stashdb/stashdb.module';
@@ -10,6 +11,7 @@ import { ScenesService } from './scenes.service';
 @Module({
   imports: [
     IntegrationsModule,
+    IndexingModule,
     StashdbModule,
     SceneStatusModule,
     StashModule,

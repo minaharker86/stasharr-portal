@@ -89,7 +89,9 @@ export interface PerformersFeedQuery extends DirectoryQuery<PerformerSort> {
   gender: PerformerGender | null;
 }
 
-export type StudiosFeedQuery = DirectoryQuery<StudioFeedSort>;
+export interface StudiosFeedQuery extends DirectoryQuery<StudioFeedSort> {
+  hideEmpty: boolean;
+}
 
 export function getPerformersFeed(
   page: number,
@@ -110,7 +112,7 @@ export function getPerformersFeed(
 export function getStudiosFeed(
   page: number,
   perPage: number,
-  { name, favoritesOnly, ...query }: StudiosFeedQuery,
+  { name, favoritesOnly, hideEmpty, ...query }: StudiosFeedQuery,
   signal?: AbortSignal,
 ): Promise<StudioFeedResponse> {
   const params = {
@@ -119,6 +121,7 @@ export function getStudiosFeed(
     ...query,
     name: name || null,
     favoritesOnly: favoritesOnly || null,
+    hideEmpty: hideEmpty || null,
   };
   return http.get('/api/studios', { params, signal });
 }

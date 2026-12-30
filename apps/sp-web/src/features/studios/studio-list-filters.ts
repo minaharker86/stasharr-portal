@@ -19,7 +19,7 @@ export const DISPLAY_OPTIONS: Option<StudiosDisplayMode>[] = [
 ];
 
 export function parseStudioListFilters(query: LocationQuery): {
-  feed: StudiosFeedQuery;
+  feed: Omit<StudiosFeedQuery, 'hideEmpty'>;
   /** Only used by the displays that have pages. */
   page: number;
 } {
