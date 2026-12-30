@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AcquisitionModule } from './acquisition/acquisition.module';
+import { AutoRequestsModule } from './auto-requests/auto-requests.module';
 import { AuthModule } from './auth/auth.module';
 import { HealthModule } from './health/health.module';
 import { HomeModule } from './home/home.module';
@@ -39,6 +40,7 @@ import { StudiosModule } from './studios/studios.module';
     RequestsModule,
     PerformersModule,
     StudiosModule,
+    AutoRequestsModule,
   ],
 })
 export class AppModule {}

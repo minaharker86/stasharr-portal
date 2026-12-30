@@ -19,6 +19,7 @@ import IntegrationPanel from '../../shared/integrations/IntegrationPanel.vue';
 import ReadinessOverview from '../../shared/integrations/ReadinessOverview.vue';
 import { useIntegrations } from '../../shared/integrations/use-integrations';
 import { useResource } from '../../shared/use-resource';
+import AutoRequestDefaults from './AutoRequestDefaults.vue';
 
 const router = useRouter();
 const confirm = useConfirm();
@@ -274,6 +275,15 @@ function askResetAll(): void {
           @save-and-test="saveAndTest(type)"
         >
           <template #footer>
+            <!-- Loaded again after each test, because the options come from Whisparr. -->
+            <AutoRequestDefaults
+              v-if="
+                type === 'WHISPARR' &&
+                integrations.WHISPARR?.enabled &&
+                integrationReadinessState(integrations.WHISPARR) === 'READY'
+              "
+              :key="integrations.WHISPARR.lastHealthyAt ?? ''"
+            />
             <div class="danger-card">
               <h3>{{ resetCopy(type).title }}</h3>
               <p>{{ resetCopy(type).text }}</p>

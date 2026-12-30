@@ -1,3 +1,4 @@
+import Select from 'primevue/select';
 import type { SetupStatusResponse } from '../../core/api/setup.types';
 import { reply } from '../../testing/api';
 import {
@@ -6,10 +7,17 @@ import {
   buildIntegration,
   buildSetupStatus,
 } from '../../testing/fixtures';
-import { byTestId, openPage, settle, toasts } from '../../testing/open-page';
+import { byTestId, field, openPage, settle, toasts } from '../../testing/open-page';
 
 const LIST = 'GET /api/integrations';
 const RUNTIME = 'POST /api/health/runtime/refresh';
+const DEFAULTS = 'GET /api/auto-requests/defaults';
+const SAVE_DEFAULTS = 'PUT /api/auto-requests/defaults';
+const OPTIONS = {
+  defaults: null,
+  rootFolders: [{ id: 1, path: '/data', accessible: true }],
+  qualityProfiles: [{ id: 4, name: 'HD' }],
+};
 const ALL = [buildIntegration('STASH'), buildIntegration('WHISPARR'), buildIntegration('STASHDB')];
 
 describe('integration settings', () => {
@@ -17,6 +25,7 @@ describe('integration settings', () => {
     const page = await openPage('/settings/integrations', {
       [LIST]: ALL,
       'GET /api/v1/status': HEALTH,
+      [DEFAULTS]: OPTIONS,
       ...routes,
     });
     const { wrapper } = page;
@@ -140,6 +149,33 @@ describe('integration settings', () => {
     await accept();
     expect(api.callsTo(route)).toHaveLength(1);
     expect(url()).toBe('/setup');
+  });
+
+  it('saves what automatic requests use, and says what is missing', async () => {
+    const chosen = { rootFolderPath: '/data', qualityProfileId: 4 };
+    const { api, wrapper } = await open({
+      [SAVE_DEFAULTS]: { ...OPTIONS, defaults: chosen },
+    });
+    const form = wrapper.get('.auto-request-defaults form');
+    await form.trigger('submit');
+    expect(form.text()).toContain('Select a root folder.');
+    expect(form.text()).toContain('Select a quality profile.');
+    expect(api.callsTo(SAVE_DEFAULTS)).toHaveLength(0);
+
+    field(wrapper, Select, 'auto-request-root-label').vm.$emit('update:modelValue', '/data');
+    field(wrapper, Select, 'auto-request-quality-label').vm.$emit('update:modelValue', 4);
+    await form.trigger('submit');
+    await settle();
+    expect(api.callsTo(SAVE_DEFAULTS)[0].body).toEqual(chosen);
+    expect(toasts()).toEqual(['Automatic request settings saved.']);
+  });
+
+  it('offers no automatic requests until Whisparr is ready', async () => {
+    const { api, wrapper } = await open({
+      [LIST]: [ALL[0], buildIntegration('WHISPARR', { status: 'ERROR' }), ALL[2]],
+    });
+    expect(wrapper.find('.auto-request-defaults').exists()).toBe(false);
+    expect(api.callsTo(DEFAULTS)).toHaveLength(0);
   });
 
   it('refreshes without losing what was typed', async () => {

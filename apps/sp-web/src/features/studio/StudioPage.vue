@@ -44,6 +44,7 @@ import StudioLink from '../../shared/studio-dialog/StudioLink.vue';
 import { useStudioFavoritesStore } from '../../shared/studio-dialog/studio-favorites.store';
 import { useBackLink } from '../../shared/use-back-link';
 import { useResource } from '../../shared/use-resource';
+import AutoRequestControl from './AutoRequestControl.vue';
 
 const PAGE_SIZE = 24;
 const DEFAULTS = { ...DETAIL_SORT_DEFAULTS, fav: 'NONE', mode: 'OR' } as const;
@@ -295,6 +296,8 @@ watch(() => JSON.stringify(feedQuery.value), feed.reload, { immediate: true });
             </div>
           </div>
         </div>
+
+        <AutoRequestControl :studio-id="studioId" />
       </section>
 
       <SceneFeed

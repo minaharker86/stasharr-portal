@@ -80,6 +80,12 @@ const JOB_DEFINITIONS: Record<string, JobDefinition> = {
     cadence: 'Once a day, or an hour after a failure',
     triggerJob: null,
   },
+  'studio-auto-request': {
+    label: 'Automatic Requests',
+    purpose: 'Finds new scenes of the studios that you chose and requests them from Whisparr.',
+    cadence: 'Once an hour, while it is on for a studio',
+    triggerJob: null,
+  },
 };
 
 export function describeJob(job: IndexingJobStatusResponse): IndexingJob {

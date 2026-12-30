@@ -178,6 +178,45 @@ model StudioIndex {
   @@index([providerKey, sortName, id])
 }
 
+/// Studios whose new scenes are requested automatically. Not part of StudioIndex, because its sync
+/// removes rows.
+model StudioAutoRequest {
+  providerKey     String
+  studioId        String
+  enabled         Boolean
+  maxPerDay       Int
+  /// Only scenes that the catalog added after this are requested.
+  enabledAt       DateTime
+  /// The catalog was last searched for new scenes at this time.
+  discoveredUntil DateTime
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  scenes          AutoRequestScene[]
+
+  @@id([providerKey, studioId])
+}
+
+/// New scenes of these studios, both waiting and done.
+model AutoRequestScene {
+  providerKey      String
+  sceneId          String
+  studioId         String
+  status           AutoRequestSceneStatus @default(PENDING)
+  catalogCreatedAt DateTime
+  /// Set while the outcome of a request is unknown, such as after a crash or a timeout.
+  attemptedAt      DateTime?
+  /// Whisparr refused the scene, which then waits until this time.
+  nextAttemptAt    DateTime?
+  requestedAt      DateTime?
+  lastError        String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  studio           StudioAutoRequest      @relation(fields: [providerKey, studioId], references: [providerKey, studioId], onDelete: Cascade)
+
+  @@id([providerKey, sceneId])
+  @@index([providerKey, studioId, status, catalogCreatedAt])
+}
+
 model HomeRail {
   id          String              @id @default(cuid())
   key         HomeRailKey?        @unique
@@ -199,6 +238,15 @@ enum RequestStatus {
   REQUESTED
   PROCESSING
   AVAILABLE
+  FAILED
+}
+
+enum AutoRequestSceneStatus {
+  PENDING
+  REQUESTED
+  /// Already requested, owned or excluded, or no longer in the catalog.
+  SKIPPED
+  /// Refused for too long.
   FAILED
 }
 

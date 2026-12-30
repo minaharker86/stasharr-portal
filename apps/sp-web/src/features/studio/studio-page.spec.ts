@@ -1,7 +1,12 @@
 import Select from 'primevue/select';
 import type { StudioDetailsChild } from '../../core/api/discover.types';
 import { reply } from '../../testing/api';
-import { buildScene, buildScenesFeed, buildStudioDetails } from '../../testing/fixtures';
+import {
+  buildAutoRequest,
+  buildScene,
+  buildScenesFeed,
+  buildStudioDetails,
+} from '../../testing/fixtures';
 import { field, openPage, pressEscape, settle, useRealTransitions } from '../../testing/open-page';
 
 const SCENES = 'GET /api/scenes';
@@ -31,6 +36,8 @@ async function open(path: string, routes: Record<string, unknown> = {}) {
   const page = await openPage(path, {
     'GET /api/studios/studio-1': buildStudioDetails({ childStudios: [child] }),
     'GET /api/studios/child-1': buildStudioDetails({ id: 'child-1', name: 'Child' }),
+    'GET /api/studios/studio-1/auto-request': buildAutoRequest(),
+    'GET /api/studios/child-1/auto-request': buildAutoRequest(),
     [SCENES]: buildScenesFeed(),
     ...routes,
   });

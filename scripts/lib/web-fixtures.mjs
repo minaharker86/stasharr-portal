@@ -324,6 +324,12 @@ export function resolveFixture(method, path, state) {
       return ok(feed(list(12, performer)));
     case 'GET /api/performers/studios':
       return ok(list(2, (n) => ({ id: `studio-${n}`, name: `Studio ${n}`, childStudios: [] })));
+    case 'GET /api/auto-requests/defaults':
+      return ok({
+        defaults: { rootFolderPath: '/data', qualityProfileId: 1 },
+        rootFolders: [{ id: 1, path: '/data', accessible: true }],
+        qualityProfiles: [{ id: 1, name: 'HD-1080p' }],
+      });
     case 'GET /api/studios':
       return ok({ ...feed(list(12, studio)), sceneCountsReady: true });
   }
@@ -351,6 +357,17 @@ export function resolveFixture(method, path, state) {
   }
   if (/^\/api\/scenes\/[^/]+$/.test(path)) {
     return ok(sceneDetails);
+  }
+  if (/^\/api\/studios\/[^/]+\/auto-request$/.test(path)) {
+    return ok({
+      enabled: true,
+      maxPerDay: 5,
+      requestedToday: 2,
+      waiting: 7,
+      retrying: 1,
+      failed: 0,
+      defaultsReady: true,
+    });
   }
   if (/^\/api\/studios\/[^/]+$/.test(path)) {
     return ok(studioDetails(path.split('/').at(-1)));

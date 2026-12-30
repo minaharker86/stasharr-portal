@@ -20,6 +20,9 @@ import { RequestOptionsDto } from './dto/request-options.dto';
 import { SubmitSceneRequestDto } from './dto/submit-scene-request.dto';
 import { SubmitSceneRequestResponseDto } from './dto/submit-scene-request-response.dto';
 
+/** The catalog does not have everything yet that Whisparr needs. */
+export class SceneIncompleteException extends ConflictException {}
+
 @Injectable()
 export class RequestsService {
   constructor(
@@ -99,13 +102,13 @@ export class RequestsService {
     const studio = scene.studioName?.trim() ?? '';
 
     if (!title) {
-      throw new ConflictException(
+      throw new SceneIncompleteException(
         'Scene metadata is missing a title required for Whisparr submission.',
       );
     }
 
     if (!studio) {
-      throw new ConflictException(
+      throw new SceneIncompleteException(
         'Scene metadata is missing a studio required for Whisparr submission.',
       );
     }
@@ -251,7 +254,7 @@ export class RequestsService {
     });
   }
 
-  private async getWhisparrConfig(): Promise<{
+  async getWhisparrConfig(): Promise<{
     baseUrl: string;
     apiKey: string | null;
   }> {

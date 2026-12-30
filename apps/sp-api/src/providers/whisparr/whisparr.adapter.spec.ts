@@ -1,6 +1,6 @@
 import { BadGatewayException, Logger } from '@nestjs/common';
 import { RuntimeHealthService } from '../../runtime-health/runtime-health.service';
-import { WhisparrAdapter } from './whisparr.adapter';
+import { WhisparrAdapter, WhisparrRefusedException } from './whisparr.adapter';
 
 describe('WhisparrAdapter', () => {
   let adapter: WhisparrAdapter;
@@ -482,6 +482,65 @@ describe('WhisparrAdapter', () => {
           }),
           signal: expect.any(AbortSignal),
         }),
+      );
+    });
+
+    it.each([
+      [400, true],
+      [401, false],
+      [500, false],
+    ])(
+      'tells a refused movie from an outage: %p',
+      async (status, isRefused) => {
+        fetchMock.mockResolvedValue({
+          ok: false,
+          status,
+          text: () => Promise.resolve('reason'),
+        } as Response);
+        const error: unknown = await adapter
+          .createMovie(
+            {
+              title: 'Scene title',
+              studio: 'Scene studio',
+              foreignId: 'scene-1',
+              monitored: true,
+              rootFolderPath: '/media/a',
+              addOptions: { searchForMovie: true },
+              qualityProfileId: 10,
+              tags: [],
+            },
+            { baseUrl: 'http://whisparr.local' },
+          )
+          .catch((reason: unknown) => reason);
+
+        expect(error).toBeInstanceOf(BadGatewayException);
+        expect(error instanceof WhisparrRefusedException).toBe(isRefused);
+        // A refusal shows that Whisparr works.
+        expect(runtimeHealthService.recordFailure).toHaveBeenCalledTimes(
+          isRefused ? 0 : 1,
+        );
+      },
+    );
+
+    it('reads the excluded ids, and fails for one that it cannot read', async () => {
+      const respond = (entries: unknown[]) =>
+        fetchMock.mockResolvedValue({
+          ok: true,
+          json: () => Promise.resolve(entries),
+        } as Response);
+      const config = { baseUrl: 'http://whisparr.local/base/' };
+
+      respond([{ foreignId: 'scene-1', type: 'scene' }]);
+      await expect(adapter.getExcludedIds(config)).resolves.toEqual(
+        new Set(['scene-1']),
+      );
+      expect(fetchMock.mock.calls[0]).toEqual([
+        'http://whisparr.local/base/api/v3/exclusions',
+        expect.anything(),
+      ]);
+      respond([{ id: 1 }]);
+      await expect(adapter.getExcludedIds(config)).rejects.toBeInstanceOf(
+        BadGatewayException,
       );
     });
 
