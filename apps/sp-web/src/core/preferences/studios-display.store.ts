@@ -8,7 +8,8 @@ const HIDE_EMPTY_STORAGE_KEY = 'sp-studios-hide-empty';
 
 export const useStudiosDisplayStore = defineStore('studios-display', () => {
   const mode = ref<StudiosDisplayMode>(readStoredMode());
-  const hideEmpty = ref(window.localStorage.getItem(HIDE_EMPTY_STORAGE_KEY) === 'true');
+  /** On unless someone turned it off, because an empty studio has nothing to request. */
+  const hideEmpty = ref(window.localStorage.getItem(HIDE_EMPTY_STORAGE_KEY) !== 'false');
 
   function setMode(next: StudiosDisplayMode): void {
     mode.value = next;
