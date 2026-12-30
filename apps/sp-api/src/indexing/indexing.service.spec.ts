@@ -1079,6 +1079,190 @@ describe('IndexingService', () => {
     );
   });
 
+  describe('unchanged rows', () => {
+    const createService = (prisma: PrismaService) =>
+      new IndexingService(
+        prisma,
+        integrationsService,
+        catalogProviderService,
+        whisparrAdapter,
+        stashAdapter,
+        stashdbAdapter,
+        syncStateService,
+      );
+    const buildLibraryItem = (id: string, title = `Title ${id}`) => ({
+      id,
+      activeCatalogSceneId: `catalog-${id}`,
+      linkedCatalogRefs: [`STASHDB|catalog-${id}`],
+      title,
+      description: null,
+      imageUrl: null,
+      studioId: 'studio-1',
+      studio: 'Archive',
+      studioImageUrl: null,
+      performerIds: ['performer-1'],
+      performerNames: ['Performer One'],
+      tagIds: ['tag-1'],
+      tagNames: ['Tag One'],
+      releaseDate: '2026-03-24',
+      duration: 1800,
+      viewUrl: `http://stash.local/scenes/${id}`,
+      createdAt: new Date('2026-03-23T00:00:00.000Z'),
+      updatedAt: new Date('2026-03-24T00:00:00.000Z'),
+      hasFavoritePerformer: false,
+      favoriteStudio: false,
+      hasFavoriteTag: false,
+    });
+    const setLibrary = (items: Array<ReturnType<typeof buildLibraryItem>>) =>
+      getLocalLibraryScenePageMock.mockResolvedValue({
+        total: items.length,
+        page: 1,
+        perPage: 100,
+        hasMore: false,
+        items,
+      });
+
+    it('writes only what changed in the library', async () => {
+      const { prisma, librarySceneIndexStore, sceneIndexStore } =
+        createPrismaMock({});
+      const service = createService(prisma);
+      setLibrary(['1', '2', '3'].map((id) => buildLibraryItem(id)));
+      await expect(service.syncLibraryProjection()).resolves.toMatchObject({
+        updatedCount: 6,
+      });
+
+      // Built again, so that dates and lists are equal but not the same objects.
+      setLibrary(['1', '2', '3'].map((id) => buildLibraryItem(id)));
+      const transaction = jest.spyOn(prisma, '$transaction').mockClear();
+      await expect(service.syncLibraryProjection()).resolves.toMatchObject({
+        processedCount: 3,
+        updatedCount: 0,
+      });
+      expect(transaction).not.toHaveBeenCalled();
+      expect(librarySceneIndexStore.size).toBe(3);
+
+      // Rows of an earlier sync, to see that only the missing scene is deleted.
+      for (const row of librarySceneIndexStore.values()) {
+        row.lastSyncedAt = new Date('2026-03-27T00:00:00.000Z');
+      }
+      setLibrary([buildLibraryItem('1'), buildLibraryItem('2', 'New title')]);
+      await expect(service.syncLibraryProjection()).resolves.toMatchObject({
+        diagnostics: {
+          projectionWrites: 1,
+          deletedLibraryRows: 1,
+          availabilityWrites: 1,
+        },
+      });
+      expect([...librarySceneIndexStore.keys()]).toEqual(['1', '2']);
+      expect(librarySceneIndexStore.get('2')?.title).toBe('New title');
+      expect(sceneIndexStore.get('catalog-3')?.stashAvailable).toBe(false);
+    });
+
+    it('writes only what changed in Whisparr and the requests', async () => {
+      const { prisma, sceneIndexStore } = createPrismaMock({
+        requestRows: [
+          {
+            stashId: 'scene-1',
+            status: RequestStatus.REQUESTED,
+            updatedAt: new Date('2026-03-27T00:00:00.000Z'),
+          },
+        ],
+      });
+      const service = createService(prisma);
+      const movies = [
+        { movieId: 1, stashId: 'scene-1', hasFile: false },
+        { movieId: 2, stashId: 'scene-2', hasFile: true },
+      ];
+      getMovieSnapshotMock.mockResolvedValue(movies);
+      await service.syncWhisparrMovies();
+
+      const transaction = jest.spyOn(prisma, '$transaction').mockClear();
+      await expect(service.syncWhisparrMovies()).resolves.toMatchObject({
+        processedCount: 2,
+        updatedCount: 0,
+      });
+      expect(transaction).not.toHaveBeenCalled();
+
+      getMovieSnapshotMock.mockResolvedValue([movies[0]]);
+      await expect(service.syncWhisparrMovies()).resolves.toMatchObject({
+        updatedCount: 1,
+      });
+      expect(sceneIndexStore.get('scene-1')?.whisparrMovieId).toBe(1);
+      expect(sceneIndexStore.get('scene-2')?.whisparrMovieId).toBeNull();
+    });
+
+    it('saves when a single scene was checked, even if it stayed the same', async () => {
+      const old = new Date('2026-03-27T00:00:00.000Z');
+      const { prisma, sceneIndexStore } = createPrismaMock({
+        sceneIndexRows: [
+          buildSceneIndexRow({ stashAvailable: false, lastSyncedAt: old }),
+        ],
+      });
+
+      await createService(prisma).syncStashAvailability('test', ['scene-1']);
+
+      expect(sceneIndexStore.get('scene-1')?.lastSyncedAt).not.toEqual(old);
+    });
+
+    it('trusts an old row only while the sync that covers it succeeds', async () => {
+      const minutesAgo = (minutes: number) =>
+        new Date(Date.now() - minutes * 60_000);
+      const lastSyncedAt = minutesAgo(600);
+      const { prisma } = createPrismaMock({
+        sceneIndexRows: [
+          buildSceneIndexRow({
+            stashId: 'recent',
+            lastSyncedAt: minutesAgo(1),
+          }),
+          buildSceneIndexRow({ stashId: 'unknown', lastSyncedAt }),
+          buildSceneIndexRow({
+            stashId: 'requested',
+            requestStatus: RequestStatus.REQUESTED,
+            lastSyncedAt,
+          }),
+          buildSceneIndexRow({
+            stashId: 'movie',
+            whisparrMovieId: 1,
+            lastSyncedAt,
+          }),
+          buildSceneIndexRow({
+            stashId: 'library',
+            stashAvailable: true,
+            lastSyncedAt,
+          }),
+        ],
+        syncStateRows: [
+          {
+            jobName: INDEXING_JOB_NAMES.REQUEST_ROWS,
+            status: SyncJobStatus.SUCCEEDED,
+            lastSuccessAt: minutesAgo(1),
+          },
+          {
+            jobName: INDEXING_JOB_NAMES.WHISPARR_MOVIES,
+            status: SyncJobStatus.FAILED,
+            lastSuccessAt: minutesAgo(31),
+          },
+          {
+            // A sync that is running now does not make the last one worse.
+            jobName: INDEXING_JOB_NAMES.LIBRARY_PROJECTION,
+            status: SyncJobStatus.RUNNING,
+            lastSuccessAt: minutesAgo(5),
+          },
+        ],
+      });
+      const service = createService(prisma);
+      const ids = ['recent', 'unknown', 'requested', 'movie', 'library'];
+
+      const rows = await service.getFreshSceneIndexRows(ids);
+      expect([...rows.keys()]).toEqual(['recent', 'requested', 'library']);
+
+      // Without Stash, its sync succeeds but checks nothing.
+      findOneMock.mockResolvedValue({ enabled: false });
+      const withoutStash = await service.getFreshSceneIndexRows(ids);
+      expect([...withoutStash.keys()]).toEqual(['recent', 'requested']);
+    });
+  });
+
   it('retries a deadlocked targeted stash-availability scene-index batch', async () => {
     const { prisma, sceneIndexStore } = createPrismaMock({
       sceneIndexRows: [
