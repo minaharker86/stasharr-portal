@@ -2,6 +2,7 @@ import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 import { RuntimeHealthServiceKey } from '@prisma/client';
 import { RuntimeHealthService } from '../../runtime-health/runtime-health.service';
 import { fetchWithTimeout } from '../fetch-with-timeout';
+import { RequestCache } from '../request-cache';
 
 export interface WhisparrAdapterBaseConfig {
   baseUrl: string;
@@ -60,9 +61,12 @@ export class WhisparrRefusedException extends BadGatewayException {}
 
 @Injectable()
 export class WhisparrAdapter {
-  private static readonly DEFAULT_QUEUE_PAGE_SIZE = 50;
+  private static readonly DEFAULT_QUEUE_PAGE_SIZE = 500;
+  /** Short, because someone may add a folder or tag in Whisparr and come back for it. */
+  private static readonly OPTIONS_MAX_AGE_MS = 60_000;
   private static readonly MAX_QUEUE_PAGES = 200;
   private readonly logger = new Logger(WhisparrAdapter.name);
+  private readonly optionsCache = new RequestCache();
 
   constructor(private readonly runtimeHealthService: RuntimeHealthService) {}
 
@@ -284,7 +288,7 @@ export class WhisparrAdapter {
   async getRootFolders(
     config: WhisparrAdapterBaseConfig,
   ): Promise<WhisparrRootFolderOption[]> {
-    return this.trackRuntimeHealth(async () => {
+    return this.getOptions('root-folders', config, async () => {
       const payload = await this.fetchArrayPayload(
         this.resolveRootFoldersEndpoint(config.baseUrl),
         config,
@@ -299,7 +303,7 @@ export class WhisparrAdapter {
   async getQualityProfiles(
     config: WhisparrAdapterBaseConfig,
   ): Promise<WhisparrQualityProfileOption[]> {
-    return this.trackRuntimeHealth(async () => {
+    return this.getOptions('quality-profiles', config, async () => {
       const payload = await this.fetchArrayPayload(
         this.resolveQualityProfilesEndpoint(config.baseUrl),
         config,
@@ -314,7 +318,7 @@ export class WhisparrAdapter {
   async getTags(
     config: WhisparrAdapterBaseConfig,
   ): Promise<WhisparrTagOption[]> {
-    return this.trackRuntimeHealth(async () => {
+    return this.getOptions('tags', config, async () => {
       const payload = await this.fetchArrayPayload(
         this.resolveTagsEndpoint(config.baseUrl),
         config,
@@ -382,6 +386,19 @@ export class WhisparrAdapter {
       const movieId = this.readNumber((payload as Record<string, unknown>).id);
       return { movieId };
     });
+  }
+
+  /** Choices for a new movie. Many requests in a row would otherwise load them each time. */
+  private getOptions<T>(
+    name: string,
+    config: WhisparrAdapterBaseConfig,
+    load: () => Promise<T>,
+  ): Promise<T> {
+    return this.optionsCache.get(
+      JSON.stringify([name, config.baseUrl, config.apiKey]),
+      WhisparrAdapter.OPTIONS_MAX_AGE_MS,
+      () => this.trackRuntimeHealth(load),
+    );
   }
 
   private async trackRuntimeHealth<T>(

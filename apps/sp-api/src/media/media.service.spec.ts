@@ -40,7 +40,6 @@ describe('MediaService', () => {
       body,
       contentType: 'image/jpeg',
       contentLength: '128',
-      cacheControl: 'public, max-age=300',
     });
 
     const result = await service.getStashSceneScreenshot('411');
@@ -56,7 +55,6 @@ describe('MediaService', () => {
       body,
       contentType: 'image/jpeg',
       contentLength: '128',
-      cacheControl: 'public, max-age=300',
     });
   });
 
@@ -74,7 +72,6 @@ describe('MediaService', () => {
       body,
       contentType: 'image/png',
       contentLength: null,
-      cacheControl: null,
     });
 
     const result = await service.getStashStudioLogo('studio-1');

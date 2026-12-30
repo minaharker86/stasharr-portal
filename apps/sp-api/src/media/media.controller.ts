@@ -36,9 +36,8 @@ export class MediaController {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Content-Type', asset.contentType ?? 'application/octet-stream');
     response.setHeader('Content-Length', asset.contentLength ?? String(asset.body.byteLength));
-    if (asset.cacheControl) {
-      response.setHeader('Cache-Control', asset.cacheControl);
-    }
+    // Stash allows a year, but then a replaced image would never show up at this address.
+    response.setHeader('Cache-Control', 'private, max-age=86400');
     response.status(200).end(asset.body);
   }
 }

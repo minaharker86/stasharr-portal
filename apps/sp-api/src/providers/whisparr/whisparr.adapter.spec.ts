@@ -285,7 +285,7 @@ describe('WhisparrAdapter', () => {
       ]);
 
       expect(fetchMock).toHaveBeenCalledWith(
-        'http://whisparr.local/api/v3/queue?page=1&pageSize=50',
+        'http://whisparr.local/api/v3/queue?page=1&pageSize=500',
         expect.any(Object),
       );
     });
@@ -297,7 +297,7 @@ describe('WhisparrAdapter', () => {
           json: () =>
             Promise.resolve({
               page: 1,
-              pageSize: 50,
+              pageSize: 500,
               totalRecords: 3,
               records: [
                 {
@@ -322,7 +322,7 @@ describe('WhisparrAdapter', () => {
           json: () =>
             Promise.resolve({
               page: 2,
-              pageSize: 50,
+              pageSize: 500,
               totalRecords: 3,
               records: [
                 {
@@ -366,12 +366,12 @@ describe('WhisparrAdapter', () => {
 
       expect(fetchMock).toHaveBeenNthCalledWith(
         1,
-        'http://whisparr.local/api/v3/queue?page=1&pageSize=50',
+        'http://whisparr.local/api/v3/queue?page=1&pageSize=500',
         expect.any(Object),
       );
       expect(fetchMock).toHaveBeenNthCalledWith(
         2,
-        'http://whisparr.local/api/v3/queue?page=2&pageSize=50',
+        'http://whisparr.local/api/v3/queue?page=2&pageSize=500',
         expect.any(Object),
       );
     });
@@ -397,6 +397,21 @@ describe('WhisparrAdapter', () => {
         { id: 1, path: '/media/a', accessible: true },
         { id: 2, path: '/media/b', accessible: false },
       ]);
+    });
+
+    it('loads the choices once for requests in a row', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve([{ id: 1, label: 'a' }]),
+      } as Response);
+      const config = { baseUrl: 'http://whisparr.local', apiKey: 'old' };
+
+      await adapter.getTags(config);
+      await adapter.getTags(config);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      await adapter.getTags({ ...config, apiKey: 'new' });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     it('normalizes quality profiles', async () => {

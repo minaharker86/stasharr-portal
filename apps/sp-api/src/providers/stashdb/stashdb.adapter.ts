@@ -7,6 +7,12 @@ import {
 import { RuntimeHealthServiceKey } from '@prisma/client';
 import { RuntimeHealthService } from '../../runtime-health/runtime-health.service';
 import { fetchWithTimeout } from '../fetch-with-timeout';
+import { RequestCache } from '../request-cache';
+
+/** Lists change when the catalog adds something. */
+const LIST_MAX_AGE_MS = 3 * 60_000;
+/** Single items and search suggestions rarely change. */
+const DETAILS_MAX_AGE_MS = 10 * 60_000;
 
 export interface StashdbAdapterBaseConfig {
   baseUrl: string;
@@ -568,6 +574,7 @@ interface StashdbGraphqlResponse {
 @Injectable()
 export class StashdbAdapter {
   private readonly logger = new Logger(StashdbAdapter.name);
+  private readonly cache = new RequestCache();
 
   constructor(private readonly runtimeHealthService: RuntimeHealthService) {}
 
@@ -673,9 +680,12 @@ export class StashdbAdapter {
       }
     `;
 
-    const payload = await this.executeQuery(config, query, {
-      name: config.query,
-    });
+    const payload = await this.executeCachedQuery(
+      config,
+      query,
+      { name: config.query },
+      DETAILS_MAX_AGE_MS,
+    );
     const rawTags = payload.data?.queryTags?.tags ?? [];
 
     return rawTags
@@ -759,7 +769,12 @@ export class StashdbAdapter {
       variables.name = normalizedName;
     }
 
-    const payload = await this.executeQuery(config, query, variables);
+    const payload = await this.executeCachedQuery(
+      config,
+      query,
+      variables,
+      LIST_MAX_AGE_MS,
+    );
     const total =
       typeof payload.data?.queryPerformers?.count === 'number'
         ? payload.data.queryPerformers.count
@@ -858,12 +873,16 @@ export class StashdbAdapter {
       variables.name = normalizedName;
     }
 
-    const payload = await this.executeQuery(
-      config,
-      query,
-      variables,
-      config.trackRuntimeHealth,
-    );
+    // The background sync of the studio index turns tracking off, and needs current data.
+    const payload =
+      config.trackRuntimeHealth === false
+        ? await this.executeQuery(config, query, variables, false)
+        : await this.executeCachedQuery(
+            config,
+            query,
+            variables,
+            LIST_MAX_AGE_MS,
+          );
     const total =
       typeof payload.data?.queryStudios?.count === 'number'
         ? payload.data.queryStudios.count
@@ -1010,7 +1029,12 @@ export class StashdbAdapter {
       }
     `;
 
-    const payload = await this.executeQuery(config, query, { id: performerId });
+    const payload = await this.executeCachedQuery(
+      config,
+      query,
+      { id: performerId },
+      DETAILS_MAX_AGE_MS,
+    );
     const performer = payload.data?.findPerformer;
 
     if (!performer) {
@@ -1155,7 +1179,12 @@ export class StashdbAdapter {
       }
     `;
 
-    const payload = await this.executeQuery(config, query, { id: studioId });
+    const payload = await this.executeCachedQuery(
+      config,
+      query,
+      { id: studioId },
+      DETAILS_MAX_AGE_MS,
+    );
     const studio = payload.data?.findStudio;
 
     if (!studio) {
@@ -1225,7 +1254,12 @@ export class StashdbAdapter {
       }
     `;
 
-    const payload = await this.executeQuery(config, query, { name: queryText });
+    const payload = await this.executeCachedQuery(
+      config,
+      query,
+      { name: queryText },
+      DETAILS_MAX_AGE_MS,
+    );
     const rawStudios = payload.data?.queryStudios?.studios ?? [];
 
     return rawStudios
@@ -1348,7 +1382,12 @@ export class StashdbAdapter {
       variables.tagIds = tagIds;
     }
 
-    const payload = await this.executeQuery(config, query, variables);
+    const payload = await this.executeCachedQuery(
+      config,
+      query,
+      variables,
+      LIST_MAX_AGE_MS,
+    );
     const total =
       typeof payload.data?.queryScenes?.count === 'number'
         ? payload.data.queryScenes.count
@@ -1386,6 +1425,9 @@ export class StashdbAdapter {
     } catch (error) {
       await this.reportRuntimeFailure(error);
       throw error;
+    } finally {
+      // Lists and details show and filter by favorites.
+      this.cache.clear();
     }
   }
 
@@ -1413,6 +1455,9 @@ export class StashdbAdapter {
     } catch (error) {
       await this.reportRuntimeFailure(error);
       throw error;
+    } finally {
+      // Lists and details show and filter by favorites.
+      this.cache.clear();
     }
   }
 
@@ -1496,7 +1541,12 @@ export class StashdbAdapter {
       variables.title = title;
     }
 
-    const payload = await this.executeQuery(config, query, variables);
+    const payload = await this.executeCachedQuery(
+      config,
+      query,
+      variables,
+      LIST_MAX_AGE_MS,
+    );
 
     const total =
       typeof payload.data?.queryScenes?.count === 'number'
@@ -1569,7 +1619,12 @@ export class StashdbAdapter {
       }
     `;
 
-    const payload = await this.executeQuery(config, query, { id: sceneId });
+    const payload = await this.executeCachedQuery(
+      config,
+      query,
+      { id: sceneId },
+      DETAILS_MAX_AGE_MS,
+    );
     const scene = payload.data?.findScene;
 
     if (!scene) {
@@ -2147,6 +2202,25 @@ export class StashdbAdapter {
     }
 
     return payload;
+  }
+
+  /** For pages that people open. Syncs and automatic requests need the current data. */
+  private executeCachedQuery(
+    config: StashdbAdapterBaseConfig,
+    query: string,
+    variables: Record<string, unknown>,
+    maxAgeMs: number,
+  ): Promise<StashdbGraphqlResponse> {
+    // With the connection in the key, changed settings never get answers of the old ones.
+    const key = JSON.stringify([
+      config.baseUrl,
+      config.apiKey,
+      query,
+      variables,
+    ]);
+    return this.cache.get(key, maxAgeMs, () =>
+      this.executeQuery(config, query, variables),
+    );
   }
 
   private async executeQueryRaw(

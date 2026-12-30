@@ -46,6 +46,53 @@ describe('StashdbAdapter', () => {
     expect(runtimeHealthService.recordSuccess).not.toHaveBeenCalled();
   });
 
+  it('asks the catalog once for the same page, and again after a favorite', async () => {
+    const config = { baseUrl: 'http://stashdb.local/graphql', apiKey: 'a' };
+    const search = (query: string, apiKey = 'a') =>
+      adapter.searchTags({ ...config, apiKey, query });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          data: { queryTags: { tags: [] }, favoriteStudio: true },
+        }),
+    } as Response);
+
+    await search('one');
+    await search('one');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await search('two');
+    await search('one', 'other-key');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    await adapter.favoriteStudio('studio-1', true, config);
+    await search('one');
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it('gives the background studio sync current data', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({ data: { queryStudios: { count: 0, studios: [] } } }),
+    } as Response);
+    const load = (trackRuntimeHealth?: boolean) =>
+      adapter.getStudiosFeed({
+        baseUrl: 'http://stashdb.local/graphql',
+        page: 1,
+        perPage: 25,
+        trackRuntimeHealth,
+      });
+
+    await load();
+    await load();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await load(false);
+    await load(false);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it('lists the newest scenes of a studio, also without a title', async () => {
     const respond = (scene: Record<string, unknown>) =>
       fetchMock.mockResolvedValue({

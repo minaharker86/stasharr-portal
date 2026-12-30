@@ -46,6 +46,21 @@ describe('runtime health store', () => {
     expect(store.status).toEqual(buildRuntimeHealth('STASH'));
   });
 
+  it('pauses in a hidden tab and catches up when it is shown', () => {
+    const api = stubApi({ [REFRESH]: () => new Promise(() => {}) });
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    const store = useRuntimeHealthStore();
+    store.ensureStarted();
+    vi.advanceTimersByTime(90_000);
+    expect(api.callsTo(REFRESH)).toHaveLength(0);
+
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(api.callsTo(REFRESH)).toHaveLength(1);
+    store.stop();
+    hidden.mockRestore();
+  });
+
   it('stops polling and can start again', () => {
     const api = stubApi({ [REFRESH]: buildRuntimeHealth() });
     const store = useRuntimeHealthStore();

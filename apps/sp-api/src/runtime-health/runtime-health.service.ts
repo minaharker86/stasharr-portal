@@ -50,6 +50,11 @@ export class RuntimeHealthService {
     };
   }
 
+  async hasFailures(service: RuntimeHealthServiceKey): Promise<boolean> {
+    const { record } = await this.getSnapshot(service);
+    return record.consecutiveFailures > 0;
+  }
+
   async recordFailure(
     service: RuntimeHealthServiceKey,
     error: unknown,

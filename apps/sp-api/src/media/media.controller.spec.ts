@@ -15,7 +15,6 @@ describe('MediaController', () => {
           body: Buffer.from('<svg/>'),
           contentType: 'image/svg+xml',
           contentLength: null,
-          cacheControl: null,
         }),
     } as unknown as MediaService;
 
@@ -24,5 +23,6 @@ describe('MediaController', () => {
     expect(headers.get('Content-Type')).toBe('image/svg+xml');
     expect(headers.get('Content-Security-Policy')).toContain('sandbox');
     expect(headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(headers.get('Cache-Control')).toBe('private, max-age=86400');
   });
 });
