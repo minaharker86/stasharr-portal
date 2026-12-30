@@ -7,6 +7,8 @@ import { summarizeRuntimeDegradedState } from '../core/api/runtime-health.types'
 import { useSetupStore } from '../core/api/setup.store';
 import { summarizeDegradedSetupState } from '../core/api/setup.types';
 import { useNotifications } from '../core/notifications/use-notifications';
+import PerformerDialog from '../shared/performer-dialog/PerformerDialog.vue';
+import SceneDialog from '../shared/scene-dialog/SceneDialog.vue';
 import StudioDialog from '../shared/studio-dialog/StudioDialog.vue';
 import { useMediaQuery } from '../shared/use-media-query';
 import {
@@ -270,6 +272,8 @@ async function logout(): Promise<void> {
     </template>
 
     <StudioDialog />
+    <PerformerDialog />
+    <SceneDialog />
   </div>
 </template>
 

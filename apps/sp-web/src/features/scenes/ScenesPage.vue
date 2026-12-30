@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Select from 'primevue/select';
-import { computed, watch } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { useRoute } from 'vue-router';
 import { getScenesFeed, searchSceneTags } from '../../core/api/discover.api';
 import {
@@ -9,12 +9,14 @@ import {
 } from '../../core/api/discover.types';
 import { useRuntimeHealthStore } from '../../core/api/runtime-health.store';
 import { useSetupStore } from '../../core/api/setup.store';
-import { useInfiniteFeed } from '../../shared/feed/use-infinite-feed';
 import NamedIdPicker from '../../shared/filters/NamedIdPicker.vue';
 import SortDirectionButton from '../../shared/filters/SortDirectionButton.vue';
 import StudioNetworkPicker from '../../shared/filters/StudioNetworkPicker.vue';
 import { FAVORITES_OPTIONS, TAG_MODE_OPTIONS } from '../../shared/filters/scene-options';
 import { useTextFilter } from '../../shared/filters/use-text-filter';
+import DisplayToggle from '../../shared/list-display/DisplayToggle.vue';
+import ListPaginator from '../../shared/list-display/ListPaginator.vue';
+import { useDisplayedList } from '../../shared/list-display/use-displayed-list';
 import {
   buildReadinessPageAlert,
   firstUseEmptyStateCopy,
@@ -31,26 +33,45 @@ import {
   parseSceneFilters,
   toFeedQuery,
 } from './scene-filters';
+import SceneTable from './SceneTable.vue';
 
-const PAGE_SIZE = 24;
+const CARD_WIDTH_PX = 300;
+const SINGLE_COLUMN_VIEWPORT_PX = 560;
 
 const route = useRoute();
-const { filters, update } = useRouteFilters(parseSceneFilters);
+const { filters } = useRouteFilters(parseSceneFilters);
 const setup = useSetupStore();
 const runtimeHealth = useRuntimeHealthStore();
 
 // --- Scenes ---
 
 const feedQuery = computed(() => toFeedQuery(filters.value));
-const feed = useInfiniteFeed<SceneExplorerItem>({
-  load: (page, signal) => getScenesFeed(page, PAGE_SIZE, feedQuery.value, signal),
+const controls = useTemplateRef('controls');
+const {
+  mode,
+  setMode,
+  paged,
+  gridStyle,
+  rowsPerPage,
+  currentPage,
+  goToPage,
+  updateFilters: update,
+  list,
+  items,
+  total,
+  loading,
+  error,
+} = useDisplayedList<SceneExplorerItem>({
+  list: 'scenes',
+  query: () => feedQuery.value,
+  load: (page, perPage, signal) => getScenesFeed(page, perPage, feedQuery.value, signal),
   errorMessages: {
     first: 'Failed to load scenes feed from the API.',
     more: 'Failed to load more scenes.',
   },
+  gridWidthOf: () => controls.value,
+  minCardWidth: (viewport) => (viewport <= SINGLE_COLUMN_VIEWPORT_PX ? Infinity : CARD_WIDTH_PX),
 });
-const { total, loading, error } = feed;
-watch(() => JSON.stringify(feedQuery.value), feed.reload, { immediate: true });
 
 // --- Filters ---
 
@@ -106,7 +127,7 @@ const emptyState = computed(() => {
         Browse the catalog provider configured for this Stasharr instance and keep lightweight
         acquisition status badges in view.
       </p>
-      <p v-if="!loading && !error" class="state">Total scenes: {{ total }}</p>
+      <p v-if="(!loading || items.length > 0) && !error" class="state">Total scenes: {{ total }}</p>
     </header>
 
     <section
@@ -129,10 +150,11 @@ const emptyState = computed(() => {
       </div>
     </section>
 
-    <section class="controls-shell" aria-label="Scenes controls">
+    <section ref="controls" class="controls-shell" aria-label="Scenes controls">
       <div class="controls-header">
         <span class="controls-title">Catalog Discovery</span>
         <div class="controls-actions">
+          <DisplayToggle aria-label="Display" :model-value="mode" @update:model-value="setMode" />
           <button
             type="button"
             class="reset-filters-button"
@@ -231,7 +253,9 @@ const emptyState = computed(() => {
     </section>
 
     <SceneFeed
-      :feed="feed"
+      :key="paged ? 'pages' : 'feed'"
+      :feed="list"
+      :grid-style="gridStyle"
       loading-text="Loading scenes feed..."
       loading-more-text="Loading more scenes..."
     >
@@ -261,6 +285,26 @@ const emptyState = computed(() => {
             </RouterLink>
           </div>
         </section>
+      </template>
+
+      <template v-if="mode === 'table'" #list="{ select, request, ...table }">
+        <SceneTable
+          v-bind="table"
+          :sort="filters.sort"
+          :direction="filters.dir"
+          @choose="choose"
+          @select="select"
+          @request="request"
+        />
+      </template>
+
+      <template v-if="paged" #footer>
+        <ListPaginator
+          :page="currentPage"
+          :rows="rowsPerPage"
+          :total="total"
+          @update:page="goToPage"
+        />
       </template>
     </SceneFeed>
   </main>

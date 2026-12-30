@@ -51,6 +51,8 @@ const PAGES = [
   { name: 'scenes-selected', path: '/scenes', click: '.scene-select input', fixed: true },
   { name: 'request-dialog', path: '/scenes', click: '.request-cta', fixed: true },
   { name: 'studio-dialog', path: '/scenes?studio=studio-1', fixed: true },
+  { name: 'performer-dialog', path: '/performers?performer=performer-1', fixed: true },
+  { name: 'scene-dialog', path: '/scenes?scene=scene-1', fixed: true },
   { name: 'acquisition', path: '/acquisition' },
   { name: 'library', path: '/library' },
   { name: 'performers', path: '/performers' },

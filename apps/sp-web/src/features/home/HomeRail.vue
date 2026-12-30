@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import ProgressSpinner from 'primevue/progressspinner';
 import { computed, ref } from 'vue';
-import { useRoute } from 'vue-router';
 import { isSceneStatusRequestable, type SceneRequestContext } from '../../core/api/discover.types';
 import type { HomeRailConfig, HomeRailItem } from '../../core/api/home.types';
 import type { CardLinkTarget } from '../../shared/scene-card/card-link';
@@ -13,14 +12,11 @@ import type { RailContent } from './use-home-rails';
 const { rail } = defineProps<{ rail: HomeRailConfig; content?: RailContent }>();
 const emit = defineEmits<{ request: [scene: SceneRequestContext] }>();
 
-const route = useRoute();
 const viewport = ref<HTMLElement | null>(null);
 const seeAll = computed(() => seeAllLink(rail));
 
 function cardLink({ id, source, viewUrl }: HomeRailItem): CardLinkTarget {
-  return source === 'STASH'
-    ? { href: viewUrl ?? '' }
-    : { to: { path: `/scene/${id}`, query: { returnTo: route.fullPath } } };
+  return source === 'STASH' ? { href: viewUrl ?? '' } : { sceneId: id };
 }
 
 function scroll(direction: 1 | -1): void {

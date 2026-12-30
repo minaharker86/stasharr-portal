@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useStudioDialog } from './use-studio-dialog';
+import { isPlainClick, useStudioDialog } from '../detail-dialog/use-route-dialog';
 
 /**
  * Opens a studio in the dialog on a plain click. The link still points to the page of the
@@ -9,11 +9,10 @@ const { studioId } = defineProps<{ studioId: string }>();
 const { open } = useStudioDialog();
 
 function onClick(event: MouseEvent): void {
-  if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-    return;
+  if (isPlainClick(event)) {
+    event.preventDefault();
+    open(studioId);
   }
-  event.preventDefault();
-  open(studioId);
 }
 </script>
 
