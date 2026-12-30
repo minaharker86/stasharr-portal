@@ -1,12 +1,13 @@
 import { existsSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import type { Request, Response } from 'express';
+import compression from 'compression';
 import { AppModule } from './app.module';
 import { configureHttpSecurity } from './http-security';
 import { resolveNestLogLevels } from './logging/log-levels';
+import { serveWebApp } from './web-app';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -15,6 +16,7 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
   configureHttpSecurity(app, process.env.TRUST_PROXY);
+  app.use(compression());
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -29,21 +31,9 @@ async function bootstrap() {
       process.cwd(),
       'apps/sp-web/dist/sp-web/browser',
     );
-    const indexFilePath = join(staticAssetsPath, 'index.html');
 
-    if (existsSync(indexFilePath)) {
-      app.useStaticAssets(staticAssetsPath, { index: false });
-      app
-        .getHttpAdapter()
-        .getInstance()
-        .get(/^\/(?!api(?:\/|$)).*/, (req: Request, res: Response) => {
-          if (extname(req.path)) {
-            res.status(404).end();
-            return;
-          }
-
-          res.sendFile(indexFilePath);
-        });
+    if (existsSync(join(staticAssetsPath, 'index.html'))) {
+      serveWebApp(app, staticAssetsPath);
     } else {
       logger.warn(`Static frontend build not found at ${staticAssetsPath}`);
     }
