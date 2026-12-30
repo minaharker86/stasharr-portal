@@ -28,6 +28,7 @@ describe('IntegrationsService', () => {
   const clearAllRuntimeHealth = jest.fn();
   const recordManualRecovery = jest.fn();
   const getRuntimeHealthSummary = jest.fn();
+  const hasFailures = jest.fn();
 
   const prisma = {
     integrationConfig: {
@@ -59,6 +60,7 @@ describe('IntegrationsService', () => {
     clearAllServices: clearAllRuntimeHealth,
     recordManualRecovery,
     getSummary: getRuntimeHealthSummary,
+    hasFailures,
   } as unknown as RuntimeHealthService;
 
   let service: IntegrationsService;
@@ -654,5 +656,53 @@ describe('IntegrationsService', () => {
       apiKey: 'whisparr-token',
     });
     expect(getRuntimeHealthSummary).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares checks between tabs, and checks a healthy catalog less often', async () => {
+    jest.useFakeTimers();
+    try {
+      const row = (type: IntegrationType, baseUrl: string) => ({
+        type,
+        enabled: true,
+        status: IntegrationStatus.CONFIGURED,
+        baseUrl,
+        apiKey: 'key',
+        lastHealthyAt: new Date(),
+        config: buildCatalogProviderSelectionConfig(),
+      });
+      const rows = [
+        row(IntegrationType.STASHDB, 'http://stashdb.local'),
+        row(IntegrationType.STASH, 'http://stash.local'),
+      ];
+      findMany.mockResolvedValue(rows);
+      hasFailures.mockResolvedValue(false);
+      stashProbeConnection.mockRejectedValue(new Error('down'));
+      const calls = () => [
+        stashdbProbeConnection.mock.calls.length,
+        stashProbeConnection.mock.calls.length,
+      ];
+
+      await Promise.all([
+        service.refreshRuntimeHealth(),
+        service.refreshRuntimeHealth(),
+      ]);
+      expect(calls()).toEqual([1, 1]);
+
+      jest.advanceTimersByTime(30_000);
+      await service.refreshRuntimeHealth();
+      expect(calls()).toEqual([1, 2]);
+
+      // After a problem, it checks at the normal rate to see the recovery.
+      hasFailures.mockResolvedValue(true);
+      await service.refreshRuntimeHealth();
+      expect(calls()).toEqual([2, 2]);
+
+      // A new address is checked right away.
+      rows[1].baseUrl = 'http://stash.new';
+      await service.refreshRuntimeHealth();
+      expect(calls()).toEqual([2, 3]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

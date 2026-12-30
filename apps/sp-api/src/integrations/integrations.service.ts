@@ -10,6 +10,7 @@ import {
   IntegrationType,
   Prisma,
 } from '@prisma/client';
+import { RequestCache } from '../providers/request-cache';
 import {
   StashAdapter,
   StashAdapterBaseConfig,
@@ -57,6 +58,11 @@ type TestedIntegrationConfig = IntegrationConfig & {
 
 @Injectable()
 export class IntegrationsService {
+  /** Just under the 30 seconds between the checks of a tab, so that none of them is skipped. */
+  private static readonly PROBE_MAX_AGE_MS = 25_000;
+  private static readonly CATALOG_PROBE_MAX_AGE_MS = 5 * 60_000;
+  private readonly probes = new RequestCache();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly stashAdapter: StashAdapter,
@@ -313,16 +319,32 @@ export class IntegrationsService {
       .filter((integration) =>
         this.shouldProbeRuntimeHealth(integration, activeCatalogProviderType),
       )
-      .map((integration) =>
-        this.probeRuntimeHealthForIntegration(
-          integration.type,
-          this.resolveTestConfig(integration),
-        ),
-      );
+      .map((integration) => this.probeIfDue(integration));
 
     await Promise.allSettled(probes);
 
     return this.runtimeHealthService.getSummary();
+  }
+
+  /** Open tabs share one check. A failed check is recorded in the runtime health. */
+  private async probeIfDue(integration: IntegrationConfig): Promise<void> {
+    const { type, baseUrl, apiKey } = integration;
+    const key = JSON.stringify([type, baseUrl, apiKey]);
+    // The catalog is a public service. It is checked often only while it has problems.
+    const maxAgeMs =
+      isCatalogProviderIntegrationType(type) &&
+      !(await this.runtimeHealthService.hasFailures(
+        runtimeHealthServiceForIntegration(type),
+      ))
+        ? IntegrationsService.CATALOG_PROBE_MAX_AGE_MS
+        : IntegrationsService.PROBE_MAX_AGE_MS;
+
+    await this.probes.get(key, maxAgeMs, () =>
+      this.probeRuntimeHealthForIntegration(
+        type,
+        this.resolveTestConfig(integration),
+      ).catch(() => undefined),
+    );
   }
 
   private resetPayload() {

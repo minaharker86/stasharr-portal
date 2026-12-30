@@ -36,6 +36,7 @@ Setup, the dev stack, and the release process are documented in `CONTRIBUTING.md
 ### API
 - Every route requires the admin session unless it is marked `@Public()`.
 - Request bodies need a DTO with `class-validator` rules. Unknown fields are rejected.
+- Pages read the catalog through `executeCachedQuery`, which keeps answers for minutes. Background jobs and anything that must be current use `executeQuery`.
 
 ### Web
 - Never let a form fail silently. If validation stops a submit, show why. Keep form limits the same as the API DTO.
