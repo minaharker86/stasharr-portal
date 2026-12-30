@@ -50,14 +50,16 @@ function buildLibraryRow(overrides: Record<string, unknown> = {}) {
 
 describe('LibraryService', () => {
   const librarySceneIndexFindManyMock = jest.fn();
-  const librarySceneIndexAggregateMock = jest.fn();
+  const librarySceneIndexCountMock = jest.fn();
+  const syncStateFindUniqueMock = jest.fn();
   const queryRawMock = jest.fn();
 
   const prismaService = {
     librarySceneIndex: {
       findMany: librarySceneIndexFindManyMock,
-      aggregate: librarySceneIndexAggregateMock,
+      count: librarySceneIndexCountMock,
     },
+    syncState: { findUnique: syncStateFindUniqueMock },
     $queryRaw: queryRawMock,
   } as unknown as PrismaService;
 
@@ -70,9 +72,9 @@ describe('LibraryService', () => {
       new LibrarySceneQueryService(prismaService),
     );
     librarySceneIndexFindManyMock.mockResolvedValue([buildLibraryRow()]);
-    librarySceneIndexAggregateMock.mockResolvedValue({
-      _count: { _all: 3 },
-      _max: { lastSyncedAt: new Date('2026-03-30T00:00:00.000Z') },
+    librarySceneIndexCountMock.mockResolvedValue(3);
+    syncStateFindUniqueMock.mockResolvedValue({
+      lastSuccessAt: new Date('2026-03-31T00:00:00.000Z'),
     });
     queryRawMock.mockResolvedValue([]);
   });
@@ -82,7 +84,7 @@ describe('LibraryService', () => {
 
     expect(result.total).toBe(3);
     expect(result.hasMore).toBe(true);
-    expect(result.latestSyncAt).toEqual(new Date('2026-03-30T00:00:00.000Z'));
+    expect(result.latestSyncAt).toEqual(new Date('2026-03-31T00:00:00.000Z'));
     expect(result.items).toEqual([
       {
         id: '411',
@@ -116,15 +118,7 @@ describe('LibraryService', () => {
         take: 2,
       }),
     );
-    expect(librarySceneIndexAggregateMock).toHaveBeenCalledWith({
-      where: {},
-      _count: {
-        _all: true,
-      },
-      _max: {
-        lastSyncedAt: true,
-      },
-    });
+    expect(librarySceneIndexCountMock).toHaveBeenCalledWith({ where: {} });
   });
 
   it('loads a preview-sized projection slice without counting the full result set', async () => {
@@ -193,7 +187,7 @@ describe('LibraryService', () => {
       select: librarySceneListSelect,
       take: 12,
     });
-    expect(librarySceneIndexAggregateMock).not.toHaveBeenCalled();
+    expect(librarySceneIndexCountMock).not.toHaveBeenCalled();
   });
 
   it('does not expose a catalog link id when the projection lacks an active-provider match', async () => {
@@ -203,10 +197,7 @@ describe('LibraryService', () => {
         linkedCatalogRefs: ['FANSDB|stash-411'],
       }),
     ]);
-    librarySceneIndexAggregateMock.mockResolvedValue({
-      _count: { _all: 1 },
-      _max: { lastSyncedAt: new Date('2026-03-30T00:00:00.000Z') },
-    });
+    librarySceneIndexCountMock.mockResolvedValue(1);
 
     const result = await service.getScenesFeed(1, 1);
 

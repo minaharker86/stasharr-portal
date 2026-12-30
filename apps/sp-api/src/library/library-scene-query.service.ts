@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { INDEXING_JOB_NAMES } from '../indexing/indexing.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   LibrarySceneFeedItemDto,
@@ -65,7 +66,7 @@ export class LibrarySceneQueryService {
       normalizedFilters.sort,
       normalizedFilters.direction,
     );
-    const [rows, aggregate] = await Promise.all([
+    const [rows, total, syncState] = await Promise.all([
       this.prisma.librarySceneIndex.findMany({
         where,
         orderBy,
@@ -73,24 +74,20 @@ export class LibrarySceneQueryService {
         take: perPage,
         select: librarySceneListSelect,
       }),
-      this.prisma.librarySceneIndex.aggregate({
-        where,
-        _count: {
-          _all: true,
-        },
-        _max: {
-          lastSyncedAt: true,
-        },
+      this.prisma.librarySceneIndex.count({ where }),
+      this.prisma.syncState.findUnique({
+        where: { jobName: INDEXING_JOB_NAMES.LIBRARY_PROJECTION },
+        select: { lastSuccessAt: true },
       }),
     ]);
-    const total = aggregate._count._all;
 
     return {
       total,
       page,
       perPage,
       hasMore: page * perPage < total,
-      latestSyncAt: aggregate._max.lastSyncedAt,
+      // The rows only record when they last changed.
+      latestSyncAt: total > 0 ? (syncState?.lastSuccessAt ?? null) : null,
       items: rows.map((row) => this.toSceneFeedItem(row)),
     };
   }
