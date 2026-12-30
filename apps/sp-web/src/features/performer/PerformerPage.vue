@@ -20,6 +20,7 @@ import NamedIdPicker from '../../shared/filters/NamedIdPicker.vue';
 import { DETAIL_SORT_OPTIONS } from '../../shared/filters/scene-options';
 import SortDirectionButton from '../../shared/filters/SortDirectionButton.vue';
 import StudioNetworkPicker from '../../shared/filters/StudioNetworkPicker.vue';
+import { formatDate } from '../../shared/format-date-time';
 import MediaHero from '../../shared/media-hero/MediaHero.vue';
 import { usePerformerFavoritesStore } from '../../shared/performer-dialog/performer-favorites.store';
 import { formatGender } from '../../shared/performer-gender';
@@ -90,8 +91,8 @@ const factsOf = (details: PerformerDetails) => ({
   'Breast Type': details.breastType,
   'Career Start Year': details.careerStartYear,
   'Career End Year': details.careerEndYear,
-  Created: details.createdAt,
-  Updated: details.updatedAt,
+  Created: formatDate(details.createdAt),
+  Updated: formatDate(details.updatedAt),
 });
 
 const flagsOf = ({ deleted, mergedIntoId, mergedIds }: PerformerDetails) => [

@@ -29,6 +29,7 @@ import {
 } from '../../shared/filters/scene-options';
 import SortDirectionButton from '../../shared/filters/SortDirectionButton.vue';
 import { useTextFilter } from '../../shared/filters/use-text-filter';
+import { formatDate } from '../../shared/format-date-time';
 import MediaHero from '../../shared/media-hero/MediaHero.vue';
 import {
   chooseWith,
@@ -153,7 +154,7 @@ watch(() => JSON.stringify(feedQuery.value), feed.reload, { immediate: true });
         :is-favorite="studio.isFavorite"
         :favorite-busy="favorites.isBusy(studio.id)"
         :flags="flagsOf(studio)"
-        :facts="{ Created: studio.createdAt, Updated: studio.updatedAt }"
+        :facts="{ Created: formatDate(studio.createdAt), Updated: formatDate(studio.updatedAt) }"
         @toggle-favorite="favorites.toggle(studio)"
       />
 
