@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -89,6 +90,7 @@ export class IntegrationsService {
     if (isCatalogProvider) {
       await this.assertCatalogProviderSaveAllowed(type, configured);
     }
+    this.assertStoredKeyStaysWithItsServer(dto, existing);
 
     const healthState = this.resolveSavedHealthState(
       existing,
@@ -171,6 +173,7 @@ export class IntegrationsService {
     const existing = await this.prisma.integrationConfig.findUnique({
       where: { type },
     });
+    this.assertStoredKeyStaysWithItsServer(dto, existing);
     const persistedValues = this.resolvePersistedValues(type, dto, existing);
     const selectionConfig = isCatalogProviderIntegrationType(type)
       ? this.catalogProviderSelectionConfig()
@@ -210,6 +213,16 @@ export class IntegrationsService {
       return integration;
     } catch (error) {
       const message = this.resolveErrorMessage(error);
+      if (configChanged && existing?.status === IntegrationStatus.CONFIGURED) {
+        // The saved settings worked, so a typo must not replace them.
+        return {
+          ...existing,
+          status: IntegrationStatus.ERROR,
+          lastErrorAt: new Date(),
+          lastErrorMessage: message,
+        };
+      }
+
       const integration = (await this.persistIntegration(
         type,
         {
@@ -408,6 +421,36 @@ export class IntegrationsService {
       baseUrl: this.mergeNormalizedInput(existing?.baseUrl, dto.baseUrl),
       apiKey: this.mergeNormalizedInput(existing?.apiKey, dto.apiKey),
     };
+  }
+
+  /** Otherwise a new address would receive the key of the old one. */
+  private assertStoredKeyStaysWithItsServer(
+    dto: UpdateIntegrationDto,
+    existing: IntegrationConfig | null,
+  ): void {
+    const nextBaseUrl = this.normalizeInput(dto.baseUrl);
+    if (
+      !existing?.apiKey ||
+      !existing.baseUrl ||
+      !nextBaseUrl ||
+      this.normalizeInput(dto.apiKey)
+    ) {
+      return;
+    }
+
+    if (this.originOf(nextBaseUrl) !== this.originOf(existing.baseUrl)) {
+      throw new BadRequestException(
+        'Enter the API key again, because the address points to a different server.',
+      );
+    }
+  }
+
+  private originOf(url: string): string {
+    try {
+      return new URL(url).origin;
+    } catch {
+      return url;
+    }
   }
 
   private resolveSavedHealthState(

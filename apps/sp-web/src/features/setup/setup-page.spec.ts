@@ -106,7 +106,7 @@ describe('setup page', () => {
     const { api, card, press, wrapper, url } = await open(
       buildSetupStatus({ whisparr: false }),
       [buildIntegration('STASH'), buildEmptyIntegration('WHISPARR'), buildIntegration('STASHDB')],
-      { 'PUT /api/integrations/WHISPARR': saved, 'POST /api/integrations/WHISPARR/test': saved },
+      { 'POST /api/integrations/WHISPARR/test': saved },
     );
     const [name, baseUrl, apiKey] = card('Whisparr').findAll('.p-inputtext');
     await name.setValue(' Remote ');
@@ -121,7 +121,6 @@ describe('setup page', () => {
       baseUrl: 'http://whisparr.local',
       apiKey: 'token-123',
     };
-    expect(api.callsTo('PUT /api/integrations/WHISPARR')[0].body).toEqual(payload);
     expect(api.callsTo('POST /api/integrations/WHISPARR/test')[0].body).toEqual(payload);
     expect(toasts()).toEqual(['Whisparr is ready.']);
 
@@ -157,7 +156,7 @@ describe('setup page', () => {
     await card('Stash').findAll('.p-inputtext')[1].setValue(url);
     await press('Stash', 'Save & Test');
     expect(card('Stash').get('.p-message').text()).toBe(message);
-    expect(api.callsTo('PUT /api/integrations/STASH')).toHaveLength(0);
+    expect(api.callsTo('POST /api/integrations/STASH/test')).toHaveLength(0);
   });
 
   it('offers a retry when loading fails', async () => {

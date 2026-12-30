@@ -110,7 +110,7 @@ function submit(action: 'save' | 'saveAndTest'): void {
           />
         </label>
         <Message v-if="integration?.hasApiKey" severity="info">
-          API key already stored. Leave blank to keep current key.
+          API key already stored. Leave blank to keep it, unless you change to a different server.
         </Message>
 
         <label v-if="!isCatalogProviderType(type)" class="toggle-row">

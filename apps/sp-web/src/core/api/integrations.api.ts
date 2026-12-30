@@ -17,7 +17,7 @@ export function updateIntegration(
   return http.put(`/api/integrations/${type}`, payload);
 }
 
-/** Saves the settings too, together with the result of the test. */
+/** Saves the settings too, unless the test fails and the saved ones worked before. */
 export function testIntegration(
   type: IntegrationType,
   payload: UpdateIntegrationPayload,
